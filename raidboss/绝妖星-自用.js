@@ -1,402 +1,6 @@
-// 绝妖星自用触发器。
-// 时间轴沿用公开版，触发器逻辑按自用打法逐步维护。
+// 绝妖星自用触发器。各阶段按常量、状态、解算和触发器组织，末尾统一注册。
 
-const myDmuPhaseStarts = {
-  C403: 'p1',
-  C24C: 'p2',
-  C3F7: 'p3',
-  C2DC: 'p4',
-  BB40: 'p5',
-};
-
-const myDmuRoleOrder = ['MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
-const myDmuDefaultJobOrder = [
-  'WAR', 'DRK', 'GNB', 'PLD',
-  'AST', 'WHM', 'SGE', 'SCH',
-  'VPR', 'SAM', 'NIN', 'RPR', 'DRG', 'MNK',
-  'DNC', 'BRD', 'MCH',
-  'PCT', 'BLM', 'SMN', 'RDM', 'BLU',
-];
-const myDmuManagedMarkTypes = [
-  'attack1',
-  'attack2',
-  'attack3',
-  'attack4',
-  'attack5',
-  'attack6',
-  'attack7',
-  'attack8',
-  'bind1',
-  'bind2',
-  'bind3',
-  'stop1',
-  'stop2',
-  'square',
-  'circle',
-  'cross',
-  'triangle',
-];
-const myDmuJobGroups = {
-  PLD: 'tank',
-  WAR: 'tank',
-  DRK: 'tank',
-  GNB: 'tank',
-  WHM: 'healer',
-  SCH: 'healer',
-  AST: 'healer',
-  SGE: 'healer',
-  MNK: 'dps',
-  DRG: 'dps',
-  NIN: 'dps',
-  SAM: 'dps',
-  RPR: 'dps',
-  VPR: 'dps',
-  BRD: 'dps',
-  MCH: 'dps',
-  DNC: 'dps',
-  BLM: 'dps',
-  SMN: 'dps',
-  RDM: 'dps',
-  BLU: 'dps',
-  PCT: 'dps',
-};
-const myDmuP3TargetFirstSecondOrder = ['D1', 'D2', 'D3', 'D4', 'MT', 'ST', 'H2', 'H1'];
-const myDmuP3TargetThirdOrder = ['MT', 'ST', 'D1', 'D2', 'D3', 'D4', 'H2', 'H1'];
-const myDmuRoleOrderText = (order) => order.join('/');
-
-const myDmuP1Headmarkers = {
-  stack: '0080',
-  spread: '007F',
-  fakeFire: '02A1',
-  trueFire: '02A2',
-  fakeIce: '02A3',
-  trueIce: '02A4',
-  fakeThunder: '02A5',
-  trueThunder: '02A6',
-};
-const myDmuP1ArrowBuffs = {
-  '13D7': '上',
-  '13D8': '下',
-  '13D9': '右',
-  '13DA': '左',
-  '130C': '上',
-  '130D': '下',
-  '130E': '右',
-  '130F': '左',
-};
-const myDmuP1PoisonBuff = '13D6';
-const myDmuP1PoisonMarkers = ['bind1', 'bind2'];
-const myDmuP1StatueActions = {
-  '1EBFBC': '去东（右）',
-  '1EBFBD': '去西（左）',
-  '1EBFBE': '背对神像',
-  '1EBFBF': '看神像',
-};
-// These objects are added before combat; keep their authoritative BNpcID across initData().
-const myDmuP1StatueIds = new Map();
-const myDmuP2ARounds = new Set([1, 2, 3, 8]);
-const myDmuP2Pair2222IdleOddModes = {
-  role: 'role',
-  cone: 'cone',
-};
-const myDmuP2OddStrategies = {
-  original: 'original',
-  melee: 'melee',
-};
-const myDmuP2Pair2222Groups = [
-  ['MT', 'H1'],
-  ['ST', 'H2'],
-  ['D1', 'D3'],
-  ['D2', 'D4'],
-];
-const myDmuP2Pair2222IdleOrder = ['MT', 'ST', 'D1', 'D2', 'H1', 'H2', 'D3', 'D4'];
-const myDmuP2Pair2222IdleMarkers = ['attack5', 'attack7', 'attack6', 'attack8'];
-const myDmuP2OddActiveMarkers = ['triangle', 'circle', 'stop1', 'stop2'];
-const myDmuP2EvenActiveMarkers = ['bind1', 'bind2', 'attack1', 'attack2'];
-const myDmuP2Headmarkers = {
-  '02CB': 'stack',
-  '02CC': 'spread',
-  '02CD': 'cone',
-};
-const myDmuP2TowerMapEffectFlags = '00020001';
-const myDmuP2TowerPoints = {
-  '01': { index: 1, label: '1', x: 100, z: 92 },
-  '02': { index: 2, label: '2', x: 105.657, z: 94.343 },
-  '03': { index: 3, label: '3', x: 108, z: 100 },
-  '04': { index: 4, label: '4', x: 105.657, z: 105.657 },
-  '05': { index: 5, label: '5', x: 100, z: 108 },
-  '06': { index: 6, label: '6', x: 94.343, z: 105.657 },
-  '07': { index: 7, label: '7', x: 92, z: 100 },
-  '08': { index: 8, label: '8', x: 94.343, z: 94.343 },
-};
-const myDmuP2ProgressBuff = '13DB';
-
-const myDmuP3MahjongHeadmarkers = {
-  '0150': 1,
-  '0151': 2,
-  '0152': 3,
-  '0153': 4,
-  '01B5': 5,
-  '01B6': 6,
-  '01B7': 7,
-  '01B8': 8,
-};
-const myDmuP3MahjongDirectMarkers = {
-  1: 'attack1',
-  2: 'attack2',
-  3: 'attack3',
-  4: 'attack4',
-  5: 'square',
-  6: 'bind3',
-  7: 'bind2',
-  8: 'bind1',
-};
-const myDmuP3MahjongLeftMarkers = ['attack1', 'attack2', 'attack3', 'attack4'];
-const myDmuP3MahjongRightMarkers = ['bind1', 'bind2', 'bind3', 'square'];
-const myDmuP3MahjongLineMaxPointDistance = 10;
-const myDmuP3MahjongPoints = [
-  { index: 1, label: 'A', x: 100, z: 88 },
-  { index: 2, label: '1', x: 108.485, z: 91.515 },
-  { index: 3, label: 'B', x: 112, z: 100 },
-  { index: 4, label: '2', x: 108.485, z: 108.485 },
-  { index: 5, label: 'C', x: 100, z: 112 },
-  { index: 6, label: '3', x: 91.515, z: 108.485 },
-  { index: 7, label: 'D', x: 88, z: 100 },
-  { index: 8, label: '4', x: 91.515, z: 91.515 },
-];
-
-const myDmuP3TargetBuffs = {
-  BBC: 'first',
-  BBD: 'second',
-  BBE: 'third',
-};
-const myDmuP3ElementDebuffs = {
-  '640': { kind: 'fire', text: '火' },
-  '641': { kind: 'water', text: '水' },
-  '642': { kind: 'wind', text: '背对BOSS' },
-  '643': { kind: 'antiwind', text: '面向艾克斯迪斯' },
-};
-const myDmuP4TruthHeadmarkers = {
-  '045F': { target: 'chaos', value: false },
-  '0460': { target: 'chaos', value: true },
-  '0461': { target: 'ex', value: false },
-  '0462': { target: 'ex', value: true },
-};
-const myDmuP4TruthStatuses = Object.fromEntries(
-  Object.entries(myDmuP4TruthHeadmarkers).map(([id, value]) => [`${id}0808`, value]),
-);
-const myDmuP4TruthActorControlEffectIds = ['808', '0808'];
-const myDmuP4TruthActorControlMarkers = [...new Set(
-  Object.keys(myDmuP4TruthHeadmarkers).flatMap((id) => [id, id.replace(/^0+/u, '')]),
-)];
-const myDmuP4ElementBuffs = ['15A8', '15A9'];
-const myDmuP4PetrifyBuff = '15A7';
-const myDmuP4AccelerationBuff = '15AA';
-const myDmuP4ChaosBuffs = ['15AB', '15AC'];
-const myDmuP4MandarinDuckColorBuffs = ['1317', '1318', '15A5', '15A6'];
-const myDmuP4MandarinDuckFateBuffs = ['1558', '1C6', '566'];
-const myDmuP4MandarinDuckBuffs = [
-  ...myDmuP4MandarinDuckColorBuffs,
-  ...myDmuP4MandarinDuckFateBuffs,
-];
-const myDmuP4WhiteAntilightId = 'C394';
-const myDmuP4FloodIds = ['C3A1', 'C3A2', 'C392', 'C393'];
-const myDmuP4PersonalActionBuffs = [
-  ...myDmuP4ElementBuffs,
-  myDmuP4PetrifyBuff,
-  myDmuP4AccelerationBuff,
-  ...myDmuP4ChaosBuffs,
-];
-const myDmuP4MagicStorageStartId = 'BAA4';
-const myDmuP4MagicReleaseId = 'BAA5';
-const myDmuP4MagicStorageLabels = {
-  BA9F: { element: 'thunder', label: '真雷' },
-  BAA1: { element: 'thunder', label: '假雷' },
-  BA98: { element: 'ice', label: '真冰' },
-  BA9E: { element: 'ice', label: '假冰' },
-};
-const myDmuP4ThunderSpellIds = ['BA9F', 'BAA1'];
-const myDmuP4IceSpellIds = ['BA98', 'BA9E'];
-const myDmuP4MagicReleaseHeadmarkers = {
-  '02A3': { element: 'ice', invert: true, label: '冰问号' },
-  '02A4': { element: 'ice', invert: false, label: '冰无问号' },
-  '02A5': { element: 'thunder', invert: true, label: '雷问号' },
-  '02A6': { element: 'thunder', invert: false, label: '雷无问号' },
-};
-
-const myDmuNewP4MagicStorage = (previous, keepCount = false) => ({
-  active: false,
-  storeCount: keepCount ? previous?.storeCount ?? 0 : 0,
-  labels: { thunder: [], ice: [] },
-  baseLabels: {},
-  release: { seen: {}, mods: {}, markers: [] },
-  seen: {},
-  expireAt: 0,
-});
-const myDmuP4TrackedBuffs = [
-  ...myDmuP4ElementBuffs,
-  myDmuP4PetrifyBuff,
-  myDmuP4AccelerationBuff,
-  ...myDmuP4ChaosBuffs,
-];
-
-const myDmuP5Mitigations = [
-  { id: '01', skill: '连续究极 x4', target: 'MT血仇 D1牵制 扳手', field: '步道 策动 节制+盾 罩子' },
-  { id: '02', skill: '魔击 x3', field: '幕帘' },
-  { id: '03', skill: '混沌洪水 x4', field: '扩散盾 全大赦' },
-  { id: '04', skill: '神圣', target: 'ST血仇', field: '大天使' },
-  { id: '05', skill: '混沌核爆', field: '罩子' },
-  { id: '06', skill: '魔击 x2', field: '群盾X1' },
-  { id: '07', skill: '暴雷/冰封/爆炎', field: '群盾' },
-  { id: '08', skill: '暴雷/冰封/爆炎', field: '群盾' },
-  { id: '09', skill: '暴雷/冰封/爆炎', field: '群盾 跑快快 罩子' },
-  { id: '10', skill: '连续究极 x4', target: 'MT血仇 D2牵制 昏乱', field: '步道 策动 全大赦 罩子 幕帘' },
-  { id: '11', skill: '混沌涡旋', target: 'ST血仇' },
-  { id: '12', skill: '神圣', field: '罩子 群盾' },
-  { id: '13', skill: '魔击 x3', field: '群盾X3' },
-  { id: '14', skill: '遗弃末世', target: 'MT血仇 D1牵制', field: '扩散盾 幕帘 罩子 节制+盾 大天使' },
-  { id: '15', skill: '遗弃末狱', target: '扳手卡3个', field: '全大赦卡3个' },
-  { id: '16', skill: '遗弃末世', field: '学者附体' },
-  { id: '17', skill: '遗弃末狱', field: '铃铛 幻光' },
-  { id: '18', skill: '遗弃末世', target: 'ST血仇 D2牵制 昏乱', field: '步道 策动 卡最后4个' },
-];
-
-const myDmuP3FirewallEffects = {
-  '1060': {
-    targetKind: 'chaos',
-    text: '打卡奥斯',
-  },
-  '1062': {
-    targetKind: 'exdeath',
-    text: '打艾克斯迪司',
-  },
-};
-
-const myDmuP5SymphonyBuffs = {
-  '14E6': {
-    kind: 'flare',
-    initial: '分摊死刑，退避，准备去场边',
-    followup: '去场边',
-  },
-  '14E7': {
-    kind: 'holy',
-    initial: '分摊死刑，挑衅，不要靠近',
-    followup: '靠近',
-  },
-};
-const myDmuP5SymphonySpreadSchemes = {
-  regular: 'regular',
-  leaning: 'leaning',
-};
-const myDmuP5SymphonySpreadDirectionLabels = {
-  [myDmuP5SymphonySpreadSchemes.regular]: [
-    '下南', '右下', '右东', '右上', '上北', '左上', '左西', '左下',
-  ],
-  [myDmuP5SymphonySpreadSchemes.leaning]: [
-    '右偏下', '下偏右', '右偏上', '上偏右',
-    '上偏左', '左偏上', '左偏下', '下偏左',
-  ],
-};
-const myDmuP5SymphonySpreadOrder = ['H2', 'D2', 'D4', 'ST', 'MT', 'D3', 'H1', 'D1'];
-const myDmuP5FloodWaves = {
-  '117.662|89.372|-0.785': 1,
-  '103.532|75.242|-0.785': 1,
-  '82.292|89.372|0.785': 2,
-  '96.452|75.242|0.785': 2,
-  '124.743|96.452|-0.785': 3,
-  '110.582|82.292|-0.785': 3,
-  '89.372|82.292|0.785': 4,
-  '75.242|96.452|0.785': 4,
-};
-const myDmuP5TrioBuffs = {
-  B56: '火',
-  BB6: '雷',
-  B57: '冰',
-};
-const myDmuP5TrioTowerElements = {
-  '1EC03E': '火',
-  '1EC03F': '冰',
-  '1EC040': '雷',
-};
-const myDmuP5TrioPositions = ['左上', '右上', '下'];
-const myDmuP5MagicHitSequence = [3, 2, 1, 2, 1, 2, 1, 3, 2, 1];
-
-const myDmuP5MitigationText = (entry) => {
-  const parts = [`${entry.skill}减伤`];
-  if (entry.target !== undefined)
-    parts.push(`目标：${entry.target}`);
-  if (entry.field !== undefined)
-    parts.push(`场地：${entry.field}`);
-  return parts.join(' / ');
-};
-
-const myDmuRoleOverlayConnected = (data) =>
-  myDmuFl(data)?.isRoleOverlayConnected?.() === true;
-
-const myDmuPartyChatEnabled = (data) =>
-  myDmuRoleOverlayConnected(data) &&
-  myDmuBooleanConfig(data, 'MyDMU_PartyChatEnabled', false);
-
-const myDmuDoTextCommand = (data, text) => {
-  if (!myDmuPartyChatEnabled(data))
-    return false;
-  const command = `/p ${text}`;
-  const fl = myDmuFl(data);
-  const result = fl?.doTextCommand !== undefined
-    ? fl.doTextCommand(command)
-    : callOverlayHandler({ call: 'PostNamazu', c: 'DoTextCommand', p: command });
-  if (typeof result?.then !== 'function')
-    return result !== false;
-  return myDmuObservePromise(data, Promise.resolve(result).then(
-    (value) => value !== false,
-    (error) => {
-      myDmuActLog('小队消息发送失败', { error: `${error}`, text });
-      return false;
-    },
-  ), 'party-chat');
-};
-
-const myDmuP5MitigationTimelineTriggers = myDmuP5Mitigations.map((entry) => ({
-  id: `绝妖星 P5 减伤 ${entry.id}`,
-  regex: new RegExp(`^绝妖星 P5 减伤 ${entry.id}$`),
-  beforeSeconds: 5,
-  durationSeconds: 5,
-  suppressSeconds: 1,
-  condition: (data) => myDmuBooleanConfig(data, 'MyDMU_P5MitigationAlert', true),
-  run: (data) => myDmuDoTextCommand(data, myDmuP5MitigationText(entry)),
-}));
-
-const myDmuP2TowerTimelineTriggers = [...Array(8).keys()].map((index) => {
-  const round = index + 1;
-  return {
-    id: `绝妖星 P2 八轮塔 ${round}`,
-    regex: new RegExp(`^(?:The Path of Light|光之波动) ${round}$`),
-    beforeSeconds: 1.2,
-    preRun: (data) => {
-      data.myDmuP2Round = round;
-      myDmuApplyP2Round(data, round);
-    },
-    infoText: (data) => {
-      if (!myDmuBooleanConfig(data, 'MyDMU_P2TowerCallout', false))
-        return undefined;
-      return myDmuP2TakeCallout(data, round, `p2Tower${round}`);
-    },
-    tts: null,
-    soundVolume: 0,
-    run: (data) => myDmuSpeakCached(data, `p2Tower${round}`),
-  };
-});
-const myDmuP3MahjongFallbackTimelineTrigger = {
-  id: '绝妖星 P3 麻将兜底标点',
-  regex: /^(?:Ultima Blaster|究极冲击波) 1$/,
-  beforeSeconds: 0,
-  suppressSeconds: 30,
-  run: (data) => {
-    if ((data.myDmuP3Mahjong?.lines?.length ?? 0) < 2)
-      data.myDmuP3Mahjong.allowDirectFallback = true;
-    myDmuApplyP3MahjongMarkers(data);
-  },
-};
+// 公共配置和输出
 
 const myDmuConfigValue = (data, key, fallback) => {
   const sessionValue = myDmuFl(data)?.getEncounterConfig?.(key);
@@ -451,7 +55,12 @@ const myDmuMarkConfigKeys = [
   'MyDMU_P3MahjongMarkV3',
   'MyDMU_P3TargetMarkV3',
   'MyDMU_P4BuffMarkV3',
+  'MyDMU_P4PotMarkV1',
+  'MyDMU_P5TrioMarkV1',
 ];
+
+const myDmuP4PotOwnerKey = 'MyDMU_P4PotMarkV1';
+const myDmuP5TrioOwnerKey = 'MyDMU_P5TrioMarkV1';
 
 const myDmuAnyMarkEnabled = (data) =>
   myDmuMarkConfigKeys.some((key) => myDmuMarkConfigured(data, key));
@@ -475,6 +84,70 @@ const myDmuP5CalloutEnabled = (data) =>
   data.myDmuPhase === 'p5' && myDmuBooleanConfig(data, 'MyDMU_P5MitigationAlert', true);
 
 const myDmuFl = (data) => data.stringFL ?? globalThis.Util?.string;
+
+const myDmuRoleOverlayConnected = (data) =>
+  myDmuFl(data)?.isRoleOverlayConnected?.() === true;
+
+const myDmuPartyChatEnabled = (data) =>
+  myDmuRoleOverlayConnected(data) &&
+  myDmuBooleanConfig(data, 'MyDMU_PartyChatEnabled', false);
+
+const myDmuDoTextCommand = (data, text) => {
+  if (!myDmuPartyChatEnabled(data))
+    return false;
+  const command = `/p ${text}`;
+  const fl = myDmuFl(data);
+  const result = fl?.doTextCommand !== undefined
+    ? fl.doTextCommand(command)
+    : callOverlayHandler({ call: 'PostNamazu', c: 'DoTextCommand', p: command });
+  if (typeof result?.then !== 'function')
+    return result !== false;
+  return myDmuObservePromise(data, Promise.resolve(result).then(
+    (value) => value !== false,
+    (error) => {
+      myDmuActLog('小队消息发送失败', { error: `${error}`, text });
+      return false;
+    },
+  ), 'party-chat');
+};
+
+const myDmuCacheSpeech = (data, key, text) => {
+  if (text === undefined || text === null || text === '')
+    return undefined;
+  data.myDmuSpeech ??= {};
+  data.myDmuSpeech[key] = text;
+  return text;
+};
+
+const myDmuSpeakText = (data, text) => {
+  if (!myDmuVoiceCalloutEnabled(data))
+    return;
+  if (text === undefined || text === null || text === '')
+    return;
+  if (typeof callOverlayHandler !== 'function')
+    return;
+  const result = callOverlayHandler({ call: 'cactbotSay', text: text });
+  result?.catch?.((error) => {
+    console.warn(`[String][DMU] cactbotSay 播报失败：${error}`);
+  });
+};
+
+const myDmuSpeakCached = (data, key) => {
+  const text = data.myDmuSpeech?.[key];
+  if (data.myDmuSpeech !== undefined)
+    delete data.myDmuSpeech[key];
+  myDmuSpeakText(data, text);
+  return text;
+};
+
+const myDmuActLog = (message, detail) => {
+  if (globalThis.console?.log === undefined)
+    return;
+  const suffix = detail === undefined ? '' : ` ${JSON.stringify(detail)}`;
+  console.log(`[String][DMU] ${message}${suffix}`);
+};
+
+// 公共日志数据与战斗任务
 
 const myDmuNormalizeHeadmarkerId = (id) => id?.toString().toUpperCase().padStart(4, '0');
 
@@ -602,6 +275,8 @@ const myDmuStartTaskGeneration = (data, reason) => {
     invalidatedReason: undefined,
     tasks: {},
     pendingPromises: new Set(),
+    // 阶段切换会取消机制任务。同一把的标点发送仍需等待回执。
+    markOutput: myDmuTaskLifecycleState(data)?.markOutput ?? {},
     createdTasks: 0,
     peakTasks: 0,
   };
@@ -708,153 +383,53 @@ const myDmuRetryAction = (data, key, action, count = 6, intervalMs = 500) => {
     myDmuTaskFenceCurrent(data, fence) ? finish(done) : false), `retry:${key}`, fence);
 };
 
-const myDmuCacheSpeech = (data, key, text) => {
-  if (text === undefined || text === null || text === '')
-    return undefined;
-  data.myDmuSpeech ??= {};
-  data.myDmuSpeech[key] = text;
-  return text;
-};
-
-const myDmuClearCachedSpeech = (data, key) => {
-  if (data.myDmuSpeech !== undefined)
-    delete data.myDmuSpeech[key];
-};
-
-const myDmuSpeakText = (data, text) => {
-  if (!myDmuVoiceCalloutEnabled(data))
-    return;
-  if (text === undefined || text === null || text === '')
-    return;
-  if (typeof callOverlayHandler !== 'function')
-    return;
-  const result = callOverlayHandler({ call: 'cactbotSay', text: text });
-  result?.catch?.((error) => {
-    console.warn(`[String][DMU] cactbotSay 播报失败：${error}`);
-  });
-};
-
-const myDmuSpeakCached = (data, key) => {
-  const text = data.myDmuSpeech?.[key];
-  if (data.myDmuSpeech !== undefined)
-    delete data.myDmuSpeech[key];
-  myDmuSpeakText(data, text);
-  return text;
-};
-
-const myDmuActLog = (message, detail) => {
-  if (globalThis.console?.log === undefined)
-    return;
-  const suffix = detail === undefined ? '' : ` ${JSON.stringify(detail)}`;
-  console.log(`[String][DMU] ${message}${suffix}`);
-};
-
-const myDmuP3FirewallInfo = (effectId) =>
-  myDmuP3FirewallEffects[effectId?.toString().toUpperCase()];
-
-const myDmuBossKindFromName = (name) => {
-  const text = name?.toString();
-  if (text === undefined)
-    return undefined;
-  if (/艾克斯迪司|Exdeath/i.test(text))
-    return 'exdeath';
-  if (/卡奥斯|Chaos/i.test(text))
-    return 'chaos';
-  return undefined;
-};
-
-const myDmuP3FirewallTargetText = (kind) =>
-  Object.values(myDmuP3FirewallEffects).find((info) => info.targetKind === kind)?.text;
-
-const myDmuP3FirewallWrongTargetText = (data, matches) => {
-  if (matches.source !== data.me)
-    return undefined;
-  const normalizedId = matches.id?.toString().toUpperCase().replace(/^0+/u, '');
-  if (normalizedId === '7' || normalizedId === '8')
-    return undefined;
-  const targetKind = myDmuBossKindFromName(matches.target);
-  if (targetKind === undefined || data.myDmuP3FirewallTargetKind === undefined)
-    return undefined;
-  if (targetKind === data.myDmuP3FirewallTargetKind)
-    return undefined;
-  const correct = myDmuP3FirewallTargetText(data.myDmuP3FirewallTargetKind);
-  if (correct === undefined)
-    return undefined;
-  return `打错目标：${correct}`;
-};
-
-const myDmuCombatantTargetId = (combatant) =>
-  myDmuNormalizeActorId(
-    combatant?.TargetID ??
-    combatant?.TargetId ??
-    combatant?.targetID ??
-    combatant?.PCTargetID ??
-    combatant?.NPCTargetID,
-  );
-
-const myDmuUpdateSelectedTargetId = async (data) => {
-  data.myDmuP3FirewallSelectedTargetId = undefined;
-  const ownId = myDmuNormalizeActorId(myDmuGetHexIdByName(data, data.me));
-  if (!/^1[0-9A-F]{7}$/u.test(ownId ?? ''))
-    return;
-  const taskFence = myDmuCaptureTaskFence(data);
-  try {
-    const combatants = await myDmuQueryCombatants(data, [ownId], 'p3.firewall-target');
-    if (!myDmuTaskFenceCurrent(data, taskFence))
-      return;
-    const me = combatants.find((combatant) => combatant?.Name === data.me);
-    data.myDmuP3FirewallSelectedTargetId = myDmuCombatantTargetId(me ?? combatants[0]);
-  } catch (_err) {
-    if (!myDmuTaskFenceCurrent(data, taskFence))
-      return;
-    data.myDmuP3FirewallSelectedTargetId = undefined;
-  }
-};
-
-const myDmuP3FirewallSelectedWrongTargetText = (data, matches) => {
-  const selectedTargetId = data.myDmuP3FirewallSelectedTargetId;
-  const hitTargetId = myDmuNormalizeActorId(matches.targetId);
-  if (selectedTargetId === undefined || hitTargetId === undefined || selectedTargetId !== hitTargetId)
-    return undefined;
-  return myDmuP3FirewallWrongTargetText(data, matches);
-};
-
-const myDmuP3SelectedTargetHitText = (data, matches, text) => {
-  const selectedTargetId = data.myDmuP3FirewallSelectedTargetId;
-  const hitTargetId = myDmuNormalizeActorId(matches.targetId);
-  if (selectedTargetId === undefined || hitTargetId === undefined || selectedTargetId !== hitTargetId)
-    return undefined;
-  return text;
-};
-
-const myDmuP5SymphonyInfo = (effectId) =>
-  myDmuP5SymphonyBuffs[effectId?.toString().toUpperCase()];
-
-const myDmuP5SymphonySpreadScheme = (data) => {
-  const configured = myDmuConfigValue(
-    data,
-    'MyDMU_P5SymphonySpreadScheme',
-    myDmuP5SymphonySpreadSchemes.regular,
-  );
-  return Object.values(myDmuP5SymphonySpreadSchemes).includes(configured)
-    ? configured
-    : undefined;
-};
-
-const myDmuP5SymphonySpreadText = (data) => {
-  const scheme = myDmuP5SymphonySpreadScheme(data);
-  const role = myDmuGetRpByName(data, data.me);
-  const directionIndex = myDmuP5SymphonySpreadOrder.indexOf(role);
-  const direction = myDmuP5SymphonySpreadDirectionLabels[scheme]?.[directionIndex];
-  if (direction === undefined) {
-    myDmuActLog('P5 癫狂八方职能无法识别', { role, scheme });
-    return undefined;
-  }
-  return `八方分散，${direction}`;
+const myDmuScheduleCombatEndMarkClear = (data, ownerKeys, note) => {
+  const run = () => {
+    if (myDmuTaskLifecycleRegistry.currentData !== data ||
+        myDmuTaskLifecycleState(data)?.invalidatedReason !== 'combat-end')
+      return false;
+    const output = myDmuTaskLifecycleState(data)?.markOutput;
+    if (output?.uncertain !== undefined)
+      return false;
+    if (output?.pending !== undefined)
+      return Promise.resolve(output.pending).then(run, run);
+    if (myDmuOwnedMarkItems(data, ownerKeys).length === 0)
+      return true;
+    return myDmuClearOwnedMarks(data, ownerKeys, note);
+  };
+  const pending = myDmuTaskLifecycleState(data)?.markOutput?.pending;
+  if (pending !== undefined)
+    return Promise.resolve(pending).then(run, run);
+  return run();
 };
 
 const myDmuBeginLifecycleCleanup = (data, reason) => {
-  return myDmuCancelTaskGeneration(data, reason);
+  const state = myDmuTaskLifecycleState(data);
+  const alreadyTerminal = state !== undefined && state.active !== true &&
+    state.invalidatedReason !== 'combat-end';
+  const cancelled = myDmuCancelTaskGeneration(data, reason);
+  if (reason !== 'combat-end') {
+    if (state !== undefined)
+      state.invalidatedReason = reason;
+    return cancelled;
+  }
+  if (alreadyTerminal)
+    return cancelled;
+  if (data?.myDmuP4?.mandarinDuck !== undefined) {
+    data.myDmuP4.mandarinDuck.finished = true;
+    data.myDmuP4.mandarinDuck.resolved = true;
+    data.myDmuP4.mandarinDuck.cleared = true;
+  }
+  if (data?.myDmuP5?.trio !== undefined) {
+    data.myDmuP5.trio.active = false;
+    data.myDmuP5.trio.appliedSignature = undefined;
+  }
+  myDmuScheduleCombatEndMarkClear(
+    data,
+    [myDmuP4PotOwnerKey, myDmuP5TrioOwnerKey],
+    '绝妖星 团灭清理鸳鸯锅/三星标点',
+  );
+  return cancelled;
 };
 
 const myDmuRegisterLifecycleListeners = () => {
@@ -879,14 +454,33 @@ const myDmuRegisterLifecycleListeners = () => {
           message.msg.party.length === 0)
         return;
       const current = myDmuTaskLifecycleRegistry.currentData;
-      if (current?.myDmuPhase !== 'p4' ||
-          !myDmuMarkConfigured(current, 'MyDMU_P4BuffMarkV3'))
+      if (current === undefined || myDmuTaskLifecycleState(current)?.active === false)
         return;
-      myDmuRetryAction(current, 'p4-mark-timing', () =>
-        myDmuProcessP4MarkTiming(current, 'role-overlay-broadcast'), 12, 250);
+      if (current.myDmuPhase === 'p4') {
+        const pot = current.myDmuP4?.mandarinDuck;
+        if (pot?.castSeen === true && pot.marked !== true && pot.finished !== true &&
+            myDmuMarkConfigured(current, myDmuP4PotOwnerKey)) {
+          myDmuRetryAction(current, 'p4-pot-mark', () =>
+            myDmuApplyP4PotMarks(current, 'role-overlay-broadcast'), 12, 250);
+        }
+        if (myDmuMarkConfigured(current, 'MyDMU_P4BuffMarkV3')) {
+          myDmuRetryAction(current, 'p4-mark-timing', () =>
+            myDmuProcessP4MarkTiming(current, 'role-overlay-broadcast'), 12, 250);
+        }
+      } else if (current.myDmuPhase === 'p5') {
+        const trio = current.myDmuP5?.trio;
+        const hasTrioBuffs = trio?.groups !== undefined ||
+          Object.keys(trio?.initialBuffsByActor ?? {}).length >= 6;
+        if (trio?.active === true && hasTrioBuffs &&
+            myDmuMarkConfigured(current, myDmuP5TrioOwnerKey)) {
+          myDmuRetryAction(current, 'p5-trio-mark', () =>
+            myDmuSyncP5TrioMarks(current, 'role-overlay-broadcast'), 12, 250);
+        }
+      }
     });
     addOverlayListener('ChangeZone', (event) => {
-      if (Number(event?.zoneID) !== 1363)
+      const detail = event?.detail ?? event;
+      if (Number(detail?.zoneID ?? detail?.zoneId) !== 1363)
         cleanup('zone-change');
     });
     addOverlayListener('onInCombatChangedEvent', (event) => {
@@ -901,301 +495,40 @@ const myDmuRegisterLifecycleListeners = () => {
   }
 };
 
-const myDmuEnsureP5State = (data) => {
-  data.myDmuP5 ??= {};
-  data.myDmuP5.symphonyCrowdTargets ??= [];
-  data.myDmuP5.floods ??= [];
-  data.myDmuP5.floodWaveOrder ??= [];
-  data.myDmuP5.floodDirectionAnnounced ??= false;
-  data.myDmuP5.trioBuffs ??= [];
-  data.myDmuP5.trioTowers ??= [];
-  data.myDmuP5.trioLitTowers ??= [];
-  data.myDmuP5.trioPending ??= [];
-  data.myDmuP5.trioCount ??= 0;
-  data.myDmuP5.trioFirstAnnounced ??= false;
-  data.myDmuP5.magicHitCount ??= 0;
-  data.myDmuP5.softEnrageStep ??= 0;
-  return data.myDmuP5;
-};
+// 职能和队伍查询
 
-const myDmuResetP5Trio = (data) => {
-  const state = myDmuEnsureP5State(data);
-  state.trioBuffs = [];
-  state.trioTowers = [];
-  state.trioLitTowers = [];
-  state.trioPending = [];
-  state.trioCount = 0;
-  state.trioIdle = false;
-  state.trioFirstAnnounced = false;
-};
+const myDmuRoleOrder = ['MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
+const myDmuDefaultJobOrder = [
+  'WAR', 'DRK', 'GNB', 'PLD',
+  'AST', 'WHM', 'SGE', 'SCH',
+  'VPR', 'SAM', 'NIN', 'RPR', 'DRG', 'MNK',
+  'DNC', 'BRD', 'MCH',
+  'PCT', 'BLM', 'SMN', 'RDM', 'BLU',
+];
 
-const myDmuP5FloodKey = (matches) => {
-  const x = myDmuNumber(matches.x);
-  const y = myDmuNumber(matches.y) ?? myDmuNumber(matches.z);
-  const heading = myDmuNumber(matches.heading);
-  if (x === undefined || y === undefined || heading === undefined)
-    return undefined;
-  return `${x.toFixed(3)}|${y.toFixed(3)}|${heading.toFixed(3)}`;
-};
-
-const myDmuRecordP5Flood = (data, matches) => {
-  const state = myDmuEnsureP5State(data);
-  if (state.floodDirectionAnnounced)
-    return;
-  const key = myDmuP5FloodKey(matches);
-  if (key === undefined) {
-    myDmuActLog('P5 洪水缺少坐标或朝向', matches);
-    return;
-  }
-  const wave = myDmuP5FloodWaves[key];
-  if (wave === undefined) {
-    myDmuActLog('P5 洪水坐标无法识别', { key });
-    return;
-  }
-  if (state.floods.some((entry) => entry.key === key))
-    return;
-  state.floods.push({
-    key: key,
-    wave: wave,
-  });
-  if (!state.floodWaveOrder.includes(wave))
-    state.floodWaveOrder.push(wave);
-};
-
-const myDmuP5FloodDirection = (firstWave, secondWave) => {
-  const forward = (firstWave % 4) + 1;
-  const backward = ((firstWave + 2) % 4) + 1;
-  if (secondWave === forward)
-    return '去左';
-  if (secondWave === backward)
-    return '去右';
-  return undefined;
-};
-
-const myDmuP5FloodText = (data) => {
-  const state = myDmuEnsureP5State(data);
-  if (state.floodDirectionAnnounced || state.floods.length < 4 || state.floodWaveOrder.length < 2)
-    return undefined;
-  const direction = myDmuP5FloodDirection(state.floodWaveOrder[0], state.floodWaveOrder[1]);
-  if (direction === undefined) {
-    myDmuActLog('P5 洪水方向无法推导', { waves: state.floodWaveOrder.slice(0, 2) });
-    return undefined;
-  }
-  state.floodDirectionAnnounced = true;
-  return direction;
-};
-
-const myDmuRecordP5TrioBuff = (data, matches) => {
-  const state = myDmuEnsureP5State(data);
-  const effectId = matches.effectId?.toString().toUpperCase();
-  const element = myDmuP5TrioBuffs[effectId];
-  if (element === undefined)
-    return;
-  const key = matches.targetId ?? matches.target;
-  if (key === undefined)
-    return;
-  if (state.trioBuffs.some((entry) => entry.key === key && entry.element === element))
-    return;
-  state.trioBuffs.push({
-    key: key,
-    id: myDmuNormalizeActorId(matches.targetId),
-    name: matches.target,
-    element: element,
-  });
-};
-
-const myDmuP5TrioTowerPosition = (matches) => {
-  const x = myDmuNumber(matches.pairPosX) ?? myDmuNumber(matches.x);
-  const y = myDmuNumber(matches.pairPosY) ?? myDmuNumber(matches.y) ?? myDmuNumber(matches.z);
-  if (x === undefined || y === undefined)
-    return undefined;
-  const centers = [
-    { position: '左上', x: 93, y: 96 },
-    { position: '右上', x: 107, y: 96 },
-    { position: '下', x: 100, y: 109 },
-  ];
-  centers.sort((left, right) => {
-    const leftDistance = (x - left.x) ** 2 + (y - left.y) ** 2;
-    const rightDistance = (x - right.x) ** 2 + (y - right.y) ** 2;
-    return leftDistance - rightDistance;
-  });
-  return centers[0]?.position;
-};
-
-const myDmuRecordP5TrioTower = (data, matches) => {
-  const state = myDmuEnsureP5State(data);
-  const bNpcId = matches.pairBNpcID?.toString().toUpperCase() ?? matches.bNpcId?.toString().toUpperCase();
-  const element = myDmuP5TrioTowerElements[bNpcId];
-  const position = myDmuP5TrioTowerPosition(matches);
-  const key = matches.id ?? matches.pairId ?? `${bNpcId}:${matches.pairPosX ?? matches.x}:${matches.pairPosY ?? matches.y}`;
-  if (element === undefined || position === undefined) {
-    myDmuActLog('P5 三星塔资料不足', matches);
-    return;
-  }
-  if (state.trioTowers.some((entry) => entry.key === key))
-    return;
-  state.trioTowers.push({
-    key: key,
-    element: element,
-    position: position,
-  });
-};
-
-const myDmuP5TrioGroups = (data) => {
-  const state = myDmuEnsureP5State(data);
-  const groups = Object.fromEntries(myDmuP5TrioPositions.map((position) => [position, []]));
-  for (const tower of state.trioTowers) {
-    groups[tower.position] ??= [];
-    groups[tower.position].push(tower);
-  }
-  for (const towers of Object.values(groups))
-    towers.sort((left, right) => left.element.localeCompare(right.element, 'zh-Hans') || left.key.localeCompare(right.key));
-  return groups;
-};
-
-const myDmuP5NextTrioPosition = (position) => {
-  const index = myDmuP5TrioPositions.indexOf(position);
-  if (index < 0)
-    return undefined;
-  return myDmuP5TrioPositions[(index + 1) % myDmuP5TrioPositions.length];
-};
-
-const myDmuP5TrioOwnBuff = (data) => {
-  const state = myDmuEnsureP5State(data);
-  return state.trioBuffs.find((entry) =>
-    entry.name === data.me ||
-    entry.id === myDmuNormalizeActorId(data.myId) ||
-    entry.id === myDmuNormalizeActorId(data.myHexId));
-};
-
-const myDmuP5TrioText = (position, element, count) => `${position}找${element}${count}`;
-
-const myDmuP5TrioOwnText = (data) => {
-  const state = myDmuEnsureP5State(data);
-  if (state.trioFirstAnnounced || state.trioCount >= 3)
-    return undefined;
-  const ownBuff = myDmuP5TrioOwnBuff(data);
-  if (ownBuff === undefined) {
-    state.trioIdle = true;
-    state.trioCount = 1;
-    state.trioFirstAnnounced = true;
-    return '闲人';
-  }
-  const groups = myDmuP5TrioGroups(data);
-  const basePosition = myDmuP5TrioPositions.find((position) =>
-    groups[position]?.some((tower) => tower.element === ownBuff.element));
-  if (basePosition === undefined) {
-    myDmuActLog('P5 三星找不到自己元素塔', { element: ownBuff.element, towers: state.trioTowers });
-    return undefined;
-  }
-  const firstPosition = myDmuP5NextTrioPosition(basePosition);
-  const secondPosition = myDmuP5NextTrioPosition(firstPosition);
-  const thirdPosition = myDmuP5NextTrioPosition(secondPosition);
-  if (firstPosition === undefined || secondPosition === undefined || thirdPosition === undefined)
-    return undefined;
-  state.trioPending = [
-    myDmuP5TrioText(secondPosition, groups[secondPosition]?.[0]?.element ?? ownBuff.element, 2),
-    myDmuP5TrioText(thirdPosition, groups[thirdPosition]?.[0]?.element ?? ownBuff.element, 3),
-  ];
-  state.trioCount = 1;
-  state.trioFirstAnnounced = true;
-  return myDmuP5TrioText(firstPosition, groups[firstPosition]?.[0]?.element ?? ownBuff.element, 1);
-};
-
-const myDmuP5TrioNextText = (data) => {
-  const state = myDmuEnsureP5State(data);
-  if (state.trioIdle)
-    return undefined;
-  const text = state.trioPending.shift();
-  if (text === undefined)
-    return undefined;
-  state.trioCount++;
-  return text;
-};
-
-const myDmuP5TrioChoiceText = (data, matches) => {
-  const action = matches.id?.toString().toUpperCase() === 'C24E' ? '钢铁' : '月环';
-  const next = myDmuP5TrioNextText(data);
-  return next === undefined ? action : `${action}，${next}`;
-};
-
-const myDmuRecordP5TrioLitTower = (data, matches) => {
-  const state = myDmuEnsureP5State(data);
-  const key = matches.id ?? matches.param5 ?? matches.param6 ?? matches.sourceId ?? matches.targetId;
-  if (key === undefined)
-    return;
-  if (!state.trioLitTowers.includes(key))
-    state.trioLitTowers.push(key);
-};
-
-const myDmuP5TrioIdleTowerText = (data) => {
-  const state = myDmuEnsureP5State(data);
-  if (!state.trioIdle || state.trioLitTowers.length < 2)
-    return undefined;
-  const lit = new Set(state.trioLitTowers);
-  const groups = myDmuP5TrioGroups(data);
-  for (const position of myDmuP5TrioPositions) {
-    const towers = groups[position] ?? [];
-    const litTowers = towers.filter((tower) => lit.has(tower.key));
-    if (litTowers.length >= 2) {
-      state.trioLitTowers = [];
-      return myDmuP5TrioText(position, litTowers[0]?.element ?? towers[0]?.element ?? '塔', 2);
-    }
-  }
-  myDmuActLog('P5 三星闲人亮塔无法匹配', { lit: state.trioLitTowers, towers: state.trioTowers });
-  return undefined;
-};
-
-const myDmuP5MagicHitText = (data) => {
-  const state = myDmuEnsureP5State(data);
-  const expectedHits = myDmuP5MagicHitSequence[state.magicHitCount];
-  if (expectedHits === undefined)
-    return undefined;
-  state.magicHitCount++;
-  return expectedHits <= 1 ? '打完了' : `还有${expectedHits - 1}下`;
-};
-
-const myDmuP5SoftEnrageStopText = (data) => {
-  const state = myDmuEnsureP5State(data);
-  state.softEnrageStep++;
-  return state.softEnrageStep >= 4 ? '结束' : '停';
-};
-
-const myDmuRecordP5CrowdHoly = (data, matches) => {
-  const state = myDmuEnsureP5State(data);
-  if (state.symphonyCrowdTargets.length >= 6) {
-    state.symphonyCrowdTargets = [];
-    state.symphonyCrowdLastSize = 0;
-  }
-
-  const key = matches.targetId ?? matches.target;
-  if (key === undefined)
-    return;
-  if (state.symphonyCrowdTargets.some((item) => item.key === key || item.name === matches.target))
-    return;
-  state.symphonyCrowdTargets.push({
-    key: key,
-    name: matches.target,
-  });
-};
-
-const myDmuP5CrowdHolyText = (data) => {
-  if (data.role === 'tank')
-    return undefined;
-
-  const state = myDmuEnsureP5State(data);
-  const size = state.symphonyCrowdTargets.length;
-  if (state.symphonyCrowdLastSize === size)
-    return undefined;
-  if (size !== 3 && size !== 6)
-    return undefined;
-
-  state.symphonyCrowdLastSize = size;
-  if (size === 6)
-    return '躲开大圈';
-
-  const onYou = state.symphonyCrowdTargets.some((item) => item.name === data.me);
-  return onYou ? '后退' : '原地不动';
+const myDmuJobGroups = {
+  PLD: 'tank',
+  WAR: 'tank',
+  DRK: 'tank',
+  GNB: 'tank',
+  WHM: 'healer',
+  SCH: 'healer',
+  AST: 'healer',
+  SGE: 'healer',
+  MNK: 'dps',
+  DRG: 'dps',
+  NIN: 'dps',
+  SAM: 'dps',
+  RPR: 'dps',
+  VPR: 'dps',
+  BRD: 'dps',
+  MCH: 'dps',
+  DNC: 'dps',
+  BLM: 'dps',
+  SMN: 'dps',
+  RDM: 'dps',
+  BLU: 'dps',
+  PCT: 'dps',
 };
 
 const myDmuRolePriority = (role, order = myDmuRoleOrder) => {
@@ -1237,24 +570,6 @@ const myDmuParseRoleOrder = (value, fallback) => {
   }
   return order;
 };
-
-const myDmuP3TargetFirstPriority = (data) =>
-  myDmuParseRoleOrder(
-    myDmuConfigValue(data, 'MyDMU_P3TargetFirstPriority'),
-    myDmuP3TargetFirstSecondOrder,
-  );
-
-const myDmuP3TargetSecondPriority = (data) =>
-  myDmuParseRoleOrder(
-    myDmuConfigValue(data, 'MyDMU_P3TargetSecondPriority'),
-    myDmuP3TargetFirstSecondOrder,
-  );
-
-const myDmuP3TargetThirdPriority = (data) =>
-  myDmuParseRoleOrder(
-    myDmuConfigValue(data, 'MyDMU_P3TargetThirdPriority'),
-    myDmuP3TargetThirdOrder,
-  );
 
 const myDmuPartyNames = (data) => data.party?.partyNames_ ?? data.party?.partyNames ?? [];
 
@@ -1313,97 +628,104 @@ const myDmuGetHexIdByName = (data, name) => {
   return fl?.getHexIdByName?.(data, name) ?? fl?.getHexIdByRp?.(data, myDmuGetRpByName(data, name));
 };
 
-const myDmuP1IsGraven3 = (data) => data.myDmuP1Stage === 'graven3' || data.myDmuP1GravenCount >= 3;
-
-const myDmuP1RecordFakeHeadmarker = (data, id) => {
-  switch (myDmuNormalizeHeadmarkerId(id)) {
-    case myDmuP1Headmarkers.fakeFire:
-      data.myDmuP1Fake.fire = true;
-      return true;
-    case myDmuP1Headmarkers.trueFire:
-      data.myDmuP1Fake.fire = false;
-      return true;
-    case myDmuP1Headmarkers.fakeIce:
-      data.myDmuP1Fake.ice = true;
-      return true;
-    case myDmuP1Headmarkers.trueIce:
-      data.myDmuP1Fake.ice = false;
-      return true;
-    case myDmuP1Headmarkers.fakeThunder:
-      data.myDmuP1Fake.thunder = true;
-      return true;
-    case myDmuP1Headmarkers.trueThunder:
-      data.myDmuP1Fake.thunder = false;
-      return true;
-    default:
-      return false;
+const myDmuPartyRosterEntries = (data) => {
+  const fl = myDmuFl(data);
+  const candidates = [];
+  if (Array.isArray(data.party?.details) && data.party.details.length > 0) {
+    for (const member of data.party.details) {
+      if (member?.inParty === false)
+        continue;
+      const id = myDmuNormalizeActorId(member?.id);
+      if (id !== undefined)
+        candidates.push({ id, name: member?.name });
+    }
+  } else if (Array.isArray(data.party?.partyIds_) && Array.isArray(data.party?.partyNames_) &&
+      data.party.partyIds_.length === data.party.partyNames_.length && data.party.partyIds_.length > 0) {
+    for (let index = 0; index < data.party.partyIds_.length; index++) {
+      const id = myDmuNormalizeActorId(data.party.partyIds_[index]);
+      if (id !== undefined)
+        candidates.push({ id, name: data.party.partyNames_[index] });
+    }
+  } else if (fl?.getHexIdByRp !== undefined || fl?.getNameByRp !== undefined) {
+    for (const role of myDmuRoleOrder) {
+      const name = fl?.getNameByRp?.(data, role);
+      const id = myDmuNormalizeActorId(
+        fl?.getHexIdByRp?.(data, role) ?? (name !== undefined ? fl?.getHexIdByName?.(data, name) : undefined),
+      );
+      if (id !== undefined)
+        candidates.push({ id, name });
+    }
   }
+  const byId = new Map();
+  for (const candidate of candidates) {
+    if (byId.has(candidate.id))
+      continue;
+    byId.set(candidate.id, {
+      id: candidate.id,
+      name: candidate.name ?? fl?.getNameByHexId?.(data, candidate.id),
+    });
+  }
+  return byId.size === myDmuRoleOrder.length ? [...byId.values()] : undefined;
 };
 
-const myDmuP1HeadmarkerText = (data, id) => {
-  const marker = myDmuNormalizeHeadmarkerId(id);
-  const isStackMarker = marker === myDmuP1Headmarkers.stack;
-  const isSpreadMarker = marker === myDmuP1Headmarkers.spread;
-  if (!isStackMarker && !isSpreadMarker)
+const myDmuStrictPartyEntries = (data, fallbackPlayers = []) => {
+  const fl = myDmuFl(data);
+  const candidates = [];
+  if (Array.isArray(data.party?.details) && data.party.details.length > 0) {
+    for (const member of data.party.details) {
+      if (member?.inParty === false)
+        continue;
+      const id = myDmuNormalizeActorId(member?.id);
+      if (id !== undefined)
+        candidates.push({ id, name: member?.name });
+    }
+  } else if (Array.isArray(data.party?.partyIds_) && Array.isArray(data.party?.partyNames_) &&
+      data.party.partyIds_.length === data.party.partyNames_.length && data.party.partyIds_.length > 0) {
+    for (let index = 0; index < data.party.partyIds_.length; index++) {
+      const id = myDmuNormalizeActorId(data.party.partyIds_[index]);
+      if (id !== undefined)
+        candidates.push({ id, name: data.party.partyNames_[index] });
+    }
+  } else if (fl?.getHexIdByRp !== undefined || fl?.getNameByRp !== undefined) {
+    for (const role of myDmuRoleOrder) {
+      const name = fl?.getNameByRp?.(data, role);
+      const id = myDmuNormalizeActorId(
+        fl?.getHexIdByRp?.(data, role) ?? (name !== undefined ? fl?.getHexIdByName?.(data, name) : undefined),
+      );
+      if (id !== undefined)
+        candidates.push({ id, name, role });
+    }
+  }
+  if (candidates.length === 0 && Array.isArray(fallbackPlayers) && fallbackPlayers.length > 0) {
+    for (const player of fallbackPlayers) {
+      const id = myDmuNormalizeActorId(player?.id);
+      if (id !== undefined)
+        candidates.push({ id, name: player?.name });
+    }
+  }
+  const byId = new Map();
+  const seenRoles = new Set();
+  for (const candidate of candidates) {
+    if (byId.has(candidate.id))
+      continue;
+    const role = myDmuNormalizeRp(candidate.role) ??
+      myDmuGetStrictRpByActor(data, candidate.id, candidate.name);
+    if (role === undefined || seenRoles.has(role))
+      return undefined;
+    seenRoles.add(role);
+    byId.set(candidate.id, {
+      id: candidate.id,
+      name: candidate.name ?? fl?.getNameByHexId?.(data, candidate.id) ?? fl?.getNameByRp?.(data, role),
+      role,
+    });
+  }
+  if (byId.size !== myDmuRoleOrder.length)
     return undefined;
-
-  const shouldStack = (!data.myDmuP1Fake.fire && isStackMarker) || (data.myDmuP1Fake.fire && isSpreadMarker);
-  if (!myDmuP1IsGraven3(data))
-    return shouldStack ? '分摊' : '分散';
-  const action = shouldStack ? '集合' : '分散';
-  return `${data.myDmuP1Fake.thunder ? '危险区' : '安全区'}+${action}`;
+  return [...byId.values()].sort((left, right) =>
+    myDmuRolePriority(left.role) - myDmuRolePriority(right.role));
 };
 
-const myDmuP1RecordUniqueName = (list, name) => {
-  if (name === undefined || list.includes(name))
-    return;
-  list.push(name);
-};
-
-const myDmuP1PoisonEntries = (data) =>
-  data.myDmuP1PoisonTargets
-    .map((name) => ({
-      id: data.myDmuP1PoisonTargetIds?.[name] ?? myDmuGetHexIdByName(data, name),
-      name: name,
-      role: myDmuGetRpByName(data, name),
-    }))
-    .filter((entry) => entry.id !== undefined)
-    .sort((left, right) => myDmuRolePriority(left.role) - myDmuRolePriority(right.role));
-
-const myDmuApplyP1PoisonMarkers = (data, force = false) => {
-  if (!myDmuMarkEnabled(data, 'MyDMU_P1PoisonMarkV3'))
-    return false;
-
-  const desired = myDmuP1PoisonEntries(data)
-    .slice(0, 2)
-    .map((entry, index) => ({
-      id: entry.id,
-      marker: myDmuP1PoisonMarkers[index],
-    }));
-  if (desired.length < 2)
-    return false;
-
-  const signature = desired.map((item) => `${item.id}:${item.marker}`).join('|');
-  if (!force && data.myDmuP1PoisonMarkerSignature === signature)
-    return true;
-
-  return myDmuAfterOutput(data, myDmuMarkQueue(
-    data,
-    desired,
-    '绝妖星 P1 5078锁链',
-    'MyDMU_P1PoisonMarkV3',
-  ), () => {
-    data.myDmuP1PoisonMarkerSignature = signature;
-    return true;
-  });
-};
-
-const myDmuP1CombatantPosX = (combatants, sourceId) => {
-  const id = Number.parseInt(sourceId, 16);
-  if (!Number.isFinite(id))
-    return undefined;
-  return combatants.find((combatant) => combatant.ID === id)?.PosX;
-};
+// 标点队列和所有权
 
 const myDmuMarkActorKey = (actorId) => typeof actorId === 'string' ? actorId.toUpperCase() : `${actorId}`;
 
@@ -1499,10 +821,12 @@ const myDmuValidMarkItem = (item) =>
 const myDmuRunMarkOperation = (data, note, action) => {
   const lifecycle = myDmuTaskLifecycleState(data) ?? data;
   const output = lifecycle.markOutput ??= {};
-  if (data.myDmuMarkDeliveryUnknown !== undefined)
+  if (output.uncertain !== undefined)
     return false;
-  if (output.pending !== undefined)
-    return myDmuAfterOutput(data, output.pending, () => myDmuRunMarkOperation(data, note, action));
+  if (output.pending !== undefined) {
+    const resume = () => myDmuRunMarkOperation(data, note, action);
+    return myDmuAfterOutput(data, output.pending, resume, resume);
+  }
   const previous = myDmuSnapshotMarkState(data);
   let result;
   try {
@@ -1516,25 +840,19 @@ const myDmuRunMarkOperation = (data, note, action) => {
       data.myDmuMarkState = previous;
     return result !== false;
   }
-  const fence = myDmuCaptureTaskFence(data);
   const intended = myDmuSnapshotMarkState(data);
   const pending = Promise.resolve(result).then(
     (accepted) => {
-      if (!myDmuTaskFenceCurrent(data, fence))
-        return false;
       if (accepted === false)
         data.myDmuMarkState = previous;
       return accepted !== false;
     },
     (error) => {
-      if (myDmuTaskFenceCurrent(data, fence)) {
-        data.myDmuMarkState = previous;
-        // A transport error cannot prove whether the toggle reached the game.
-        // Keep the attempted state for diagnosis and never blindly replay it.
-        output.uncertain = { note, intended, error: `${error}` };
-        data.myDmuMarkDeliveryUnknown = output.uncertain;
+      data.myDmuMarkState = previous;
+      // 发送异常时无法确认游戏是否收到这次切换，保留尝试记录供诊断。
+      output.uncertain = { note, intended, error: `${error}` };
+      if (myDmuTaskLifecycleRegistry.currentData === data)
         myDmuActLog('标点发送结果未知，本次战斗停止后续标点', output.uncertain);
-      }
       return false;
     },
   ).finally(() => {
@@ -1598,30 +916,31 @@ const myDmuForgetMarkState = (data, items) => {
   };
 };
 
-const myDmuClearMarkQueue = (data, items, note) => {
-  return myDmuRunMarkOperation(data, note, () => {
-    const state = myDmuEnsureMarkState(data);
-    const marks = items.filter(myDmuValidMarkItem).map((item) => ({
-      ...item,
-      localOnly: typeof item.localOnly === 'boolean' ? item.localOnly
-        : state.localOnly[myDmuMarkActorKey(item.id)] ?? myDmuMarkLocalOnly(data),
-    }));
-    if (marks.length === 0)
-      return false;
+const myDmuSendMarkClears = (data, items, note) => {
+  const state = myDmuEnsureMarkState(data);
+  const marks = items.filter(myDmuValidMarkItem).map((item) => ({
+    ...item,
+    localOnly: typeof item.localOnly === 'boolean' ? item.localOnly
+      : state.localOnly[myDmuMarkActorKey(item.id)] ?? myDmuMarkLocalOnly(data),
+  }));
+  if (marks.length === 0)
+    return false;
 
-    myDmuForgetMarkState(data, marks);
-    const queue = marks.map((item) => ({
-      c: 'mark',
-      p: {
-        ActorID: item.id,
-        MarkType: item.marker,
-        LocalOnly: item.localOnly,
-      },
-      d: 0,
-    }));
-    return myDmuSendQueueActions(data, queue, note);
-  });
+  myDmuForgetMarkState(data, marks);
+  const queue = marks.map((item) => ({
+    c: 'mark',
+    p: {
+      ActorID: item.id,
+      MarkType: item.marker,
+      LocalOnly: item.localOnly,
+    },
+    d: 0,
+  }));
+  return myDmuSendQueueActions(data, queue, note);
 };
+
+const myDmuClearMarkQueue = (data, items, note) =>
+  myDmuRunMarkOperation(data, note, () => myDmuSendMarkClears(data, items, note));
 
 const myDmuOwnedMarkItems = (data, ownerKeys) => {
   const state = myDmuEnsureMarkState(data);
@@ -1636,12 +955,12 @@ const myDmuOwnedMarkItems = (data, ownerKeys) => {
   });
 };
 
-const myDmuClearOwnedMarks = (data, ownerKeys, note) => {
-  const owned = myDmuOwnedMarkItems(data, ownerKeys);
-  if (owned.length === 0)
-    return false;
-  return myDmuClearMarkQueue(data, owned, note);
-};
+const myDmuClearOwnedMarks = (data, ownerKeys, note) =>
+  myDmuRunMarkOperation(data, note, () => {
+    // 队列轮到本次清理时再读所有权，避免重复切换已经清掉的标记。
+    const owned = myDmuOwnedMarkItems(data, ownerKeys);
+    return myDmuSendMarkClears(data, owned, note);
+  });
 
 const myDmuConfigStateBoolean = (value) =>
   value === true || value === 'true' || value === '开' || value === '本地';
@@ -1659,6 +978,14 @@ const myDmuHandleMarkConfigChanged = (event) => {
 
   if (myDmuConfigStateHas(config, 'MyDMU_AutoMarkV5') &&
       !myDmuConfigStateBoolean(config.MyDMU_AutoMarkV5)) {
+    myDmuCancelP4PotTimers(data);
+    myDmuCancelP5TrioTimers(data);
+    if (data.myDmuP4?.mandarinDuck !== undefined) {
+      data.myDmuP4.mandarinDuck.marked = false;
+      data.myDmuP4.mandarinDuck.cleared = true;
+    }
+    if (data.myDmuP5?.trio !== undefined)
+      data.myDmuP5.trio.appliedSignature = undefined;
     return myDmuClearOwnedMarks(
       data,
       undefined,
@@ -1668,13 +995,28 @@ const myDmuHandleMarkConfigChanged = (event) => {
 
   const disabledOwners = myDmuMarkConfigKeys.filter((key) =>
     myDmuConfigStateHas(config, key) && !myDmuConfigStateBoolean(config[key]));
-  if (disabledOwners.length > 0) {
-    myDmuClearOwnedMarks(
+  const potDisabled = disabledOwners.includes(myDmuP4PotOwnerKey);
+  const trioDisabled = disabledOwners.includes(myDmuP5TrioOwnerKey);
+  if (potDisabled) {
+    myDmuCancelP4PotTimers(data);
+    if (data.myDmuP4?.mandarinDuck !== undefined) {
+      data.myDmuP4.mandarinDuck.potDisabled = true;
+      data.myDmuP4.mandarinDuck.marked = false;
+    }
+  }
+  if (trioDisabled) {
+    myDmuCancelP5TrioTimers(data);
+    if (data.myDmuP5?.trio !== undefined)
+      data.myDmuP5.trio.appliedSignature = undefined;
+  }
+
+  const clearResult = disabledOwners.length > 0
+    ? myDmuClearOwnedMarks(
       data,
       disabledOwners,
       `绝妖星 配置关闭 ${disabledOwners.join(',')}`,
-    );
-  }
+    )
+    : true;
 
   const autoMarkEnabled = myDmuConfigStateHas(config, 'MyDMU_AutoMarkV5')
     ? myDmuConfigStateBoolean(config.MyDMU_AutoMarkV5)
@@ -1682,38 +1024,99 @@ const myDmuHandleMarkConfigChanged = (event) => {
   const p4MarkEnabled = myDmuConfigStateHas(config, 'MyDMU_P4BuffMarkV3')
     ? myDmuConfigStateBoolean(config.MyDMU_P4BuffMarkV3)
     : myDmuBooleanConfig(data, 'MyDMU_P4BuffMarkV3', false);
-  if (data.myDmuPhase !== 'p4' || !autoMarkEnabled || !p4MarkEnabled)
-    return false;
-  return myDmuRetryAction(data, 'p4-mark-timing', () =>
-    myDmuProcessP4MarkTiming(data, 'config-enabled'), 12, 250);
+  const p4PotMarkEnabled = myDmuConfigStateHas(config, myDmuP4PotOwnerKey)
+    ? myDmuConfigStateBoolean(config[myDmuP4PotOwnerKey])
+    : myDmuBooleanConfig(data, myDmuP4PotOwnerKey, false);
+  const p5TrioMarkEnabled = myDmuConfigStateHas(config, myDmuP5TrioOwnerKey)
+    ? myDmuConfigStateBoolean(config[myDmuP5TrioOwnerKey])
+    : myDmuBooleanConfig(data, myDmuP5TrioOwnerKey, false);
+
+  const afterDisable = () => {
+    if (potDisabled && data.myDmuP4?.mandarinDuck !== undefined)
+      data.myDmuP4.mandarinDuck.cleared = true;
+    if (myDmuTaskLifecycleState(data)?.active === false)
+      return false;
+
+    let driven = false;
+    if (data.myDmuPhase === 'p4' && autoMarkEnabled) {
+      if (p4PotMarkEnabled) {
+        const st = myDmuP4EnsureMandarinDuck(data);
+        st.potDisabled = false;
+        if (st.resolved !== true && st.preClearFired !== true) {
+          const castMs = st.castTimeMs ?? myDmuP4PotDefaultCastMs;
+          const elapsedMs = st.castSeen === true && typeof st.castWallAt === 'number'
+            ? Math.max(0, Date.now() - st.castWallAt)
+            : 0;
+          const remainCastMs = castMs - elapsedMs;
+          if (st.castSeen === true && remainCastMs <= myDmuP4PotPreResolveLeadMs) {
+            st.preClearFired = true;
+            st.finished = true;
+            st.cleared = true;
+            myDmuP4ScheduleTimer(
+              data,
+              'pot-resolve-fallback',
+              Math.max(0, remainCastMs + myDmuP4PotResolveFallbackExtraMs),
+              () => myDmuResolveP4Pot(data, 'cast-timeout-fallback'),
+            );
+          } else {
+            st.cleared = false;
+            st.finished = false;
+            if (st.castSeen === true)
+              myDmuP4SchedulePotTimers(data, castMs, elapsedMs);
+            driven = true;
+            myDmuRetryAction(data, 'p4-pot-mark', () =>
+              myDmuApplyP4PotMarks(data, 'config-enabled'), 12, 250);
+          }
+        }
+      }
+      if (p4MarkEnabled) {
+        driven = true;
+        return myDmuRetryAction(data, 'p4-mark-timing', () =>
+          myDmuProcessP4MarkTiming(data, potDisabled ? 'pot-config-disabled' : 'config-enabled'), 12, 250);
+      }
+      return driven;
+    }
+
+    if (data.myDmuPhase === 'p5' && autoMarkEnabled && p5TrioMarkEnabled) {
+      const trio = myDmuEnsureP5State(data).trio;
+      if (trio?.active === true) {
+        if (typeof trio.expireAt === 'number' && Date.now() >= trio.expireAt) {
+          myDmuFinishP5Trio(data, 'stars-expire');
+          return true;
+        }
+        if (typeof trio.expireAt === 'number') {
+          myDmuScheduleOwnedTask(data, 'p5:trio:expire', Math.max(0, trio.expireAt - Date.now()), () =>
+            myDmuFinishP5Trio(data, 'stars-expire'));
+        }
+        return myDmuRetryAction(data, 'p5-trio-mark', () =>
+          myDmuSyncP5TrioMarks(data, 'config-changed'), 12, 250);
+      }
+    }
+    return driven;
+  };
+
+  return myDmuAfterOutput(data, clearResult, afterDisable, afterDisable);
 };
 
-const myDmuClearMarks = (data) => {
-  const owned = myDmuOwnedMarkItems(data);
-  if (owned.length > 0) {
-    return myDmuClearMarkQueue(data, owned, '绝妖星 清理已有 String 标点');
-  }
-  data.myDmuMarkState = myDmuNewMarkState();
-  if (!myDmuAnyMarkEnabled(data))
-    return;
-  const fl = myDmuFl(data);
-  if (fl?.clearMark !== undefined) {
-    return myDmuRunMarkOperation(data, '清理旧标记', () => fl.clearMark(myDmuMarkLocalOnly(data)));
-  }
-  return myDmuRunMarkOperation(data, '清理旧标记', () => callOverlayHandler({
-    call: 'PostNamazu',
-    c: 'DoQueueActions',
-    p: JSON.stringify([
-      { c: 'DoTextCommand', p: '/mk off <1>' },
-      { c: 'DoTextCommand', p: '/mk off <2>' },
-      { c: 'DoTextCommand', p: '/mk off <3>' },
-      { c: 'DoTextCommand', p: '/mk off <4>' },
-      { c: 'DoTextCommand', p: '/mk off <5>' },
-      { c: 'DoTextCommand', p: '/mk off <6>' },
-      { c: 'DoTextCommand', p: '/mk off <7>' },
-      { c: 'DoTextCommand', p: '/mk off <8>' },
-    ]),
-  }));
+const myDmuClearMarks = (data) => myDmuClearOwnedMarks(data, undefined, '绝妖星 清理已有 String 标点');
+
+const myDmuClearOpeningMarks = (data) => {
+  const note = '绝妖星 开场清理旧标记';
+  return myDmuRunMarkOperation(data, note, () => {
+    const owned = myDmuOwnedMarkItems(data);
+    if (owned.length > 0)
+      return myDmuSendMarkClears(data, owned, note);
+    if (!myDmuAnyMarkEnabled(data))
+      return false;
+    const fl = myDmuFl(data);
+    if (fl?.clearMark !== undefined)
+      return fl.clearMark(myDmuMarkLocalOnly(data));
+    const queue = Array.from({ length: 8 }, (_, index) => ({
+      c: 'DoTextCommand',
+      p: `/mk off <${index + 1}>`,
+    }));
+    return myDmuSendQueueActions(data, queue, note);
+  });
 };
 
 const myDmuCancelScheduledClearMarks = (data, key) => {
@@ -1736,10 +1139,81 @@ const myDmuScheduleClearMarks = (data, key, delaySeconds = 0.5, condition = () =
   );
 };
 
+// P1 和 P4 共用的真假冰雷读条
+
+const myDmuVisibleSpellLabels = {
+  BA9F: { element: 'thunder', label: '真雷' },
+  BAA1: { element: 'thunder', label: '假雷' },
+  BA98: { element: 'ice', label: '真冰' },
+  BA9E: { element: 'ice', label: '假冰' },
+};
+
+const myDmuRecordVisibleSpell = (state, matches) => {
+  const info = myDmuVisibleSpellLabels[matches.id];
+  if (info === undefined)
+    return;
+  const spells = state.visibleSpells ??= {};
+  const at = myDmuEventMilliseconds(matches);
+  const old = spells[info.element];
+  if (old === undefined || at - old.at > 1000)
+    spells[info.element] = { at, label: info.label };
+  else if (old.label !== info.label)
+    old.label = undefined;
+};
+
+const myDmuVisibleSpell = (state, matches, element) => {
+  const spell = state?.visibleSpells?.[element];
+  return spell !== undefined && Math.abs(spell.at - myDmuEventMilliseconds(matches)) <= 1000
+    ? spell.label : undefined;
+};
+
+const myDmuIceThunderEatText = (thunderLabel, iceLabel) => {
+  const eatThunder = thunderLabel === '假雷';
+  const eatIce = iceLabel === '假冰';
+  if (eatThunder && eatIce)
+    return '都吃';
+  if (eatThunder)
+    return '吃直条';
+  if (eatIce)
+    return '吃扇形';
+  return '都不吃';
+};
+
+// P1 众神之像
+
+const myDmuP1Headmarkers = {
+  stack: '0080',
+  spread: '007F',
+  fakeFire: '02A1',
+  trueFire: '02A2',
+  fakeIce: '02A3',
+  trueIce: '02A4',
+  fakeThunder: '02A5',
+  trueThunder: '02A6',
+};
+const myDmuP1ArrowBuffs = {
+  '13D7': '上',
+  '13D8': '下',
+  '13D9': '右',
+  '13DA': '左',
+  '130C': '上',
+  '130D': '下',
+  '130E': '右',
+  '130F': '左',
+};
+const myDmuP1PoisonBuff = '13D6';
+const myDmuP1PoisonMarkers = ['bind1', 'bind2'];
+const myDmuP1StatueActions = {
+  '1EBFBC': '去东（右）',
+  '1EBFBD': '去西（左）',
+  '1EBFBE': '背对神像',
+  '1EBFBF': '看神像',
+};
+// These objects are added before combat; keep their authoritative BNpcID across initData().
+const myDmuP1StatueIds = new Map();
+
 const myDmuResetP1 = (data) => {
   data.myDmuP1Magic = {};
-  data.myDmuSpeech = {};
-  data.myDmuMarkState = myDmuNewMarkState();
   data.myDmuP1GravenCount = 0;
   data.myDmuP1Stage = 'opening';
   data.myDmuP1Fake = { fire: false, ice: false, thunder: false };
@@ -1758,9 +1232,541 @@ const myDmuResetP1 = (data) => {
   data.myDmuP1Graven2SourceX = undefined;
 };
 
+const myDmuP1IsGraven3 = (data) => data.myDmuP1Stage === 'graven3' || data.myDmuP1GravenCount >= 3;
+
+const myDmuP1RecordFakeHeadmarker = (data, id) => {
+  switch (myDmuNormalizeHeadmarkerId(id)) {
+    case myDmuP1Headmarkers.fakeFire:
+      data.myDmuP1Fake.fire = true;
+      return true;
+    case myDmuP1Headmarkers.trueFire:
+      data.myDmuP1Fake.fire = false;
+      return true;
+    case myDmuP1Headmarkers.fakeIce:
+      data.myDmuP1Fake.ice = true;
+      return true;
+    case myDmuP1Headmarkers.trueIce:
+      data.myDmuP1Fake.ice = false;
+      return true;
+    case myDmuP1Headmarkers.fakeThunder:
+      data.myDmuP1Fake.thunder = true;
+      return true;
+    case myDmuP1Headmarkers.trueThunder:
+      data.myDmuP1Fake.thunder = false;
+      return true;
+    default:
+      return false;
+  }
+};
+
+const myDmuP1HeadmarkerText = (data, id) => {
+  const marker = myDmuNormalizeHeadmarkerId(id);
+  const isStackMarker = marker === myDmuP1Headmarkers.stack;
+  const isSpreadMarker = marker === myDmuP1Headmarkers.spread;
+  if (!isStackMarker && !isSpreadMarker)
+    return undefined;
+
+  const shouldStack = (!data.myDmuP1Fake.fire && isStackMarker) || (data.myDmuP1Fake.fire && isSpreadMarker);
+  if (!myDmuP1IsGraven3(data))
+    return shouldStack ? '分摊' : '分散';
+  const action = shouldStack ? '集合' : '分散';
+  return `${data.myDmuP1Fake.thunder ? '危险区' : '安全区'}+${action}`;
+};
+
+const myDmuP1RecordUniqueName = (list, name) => {
+  if (name === undefined || list.includes(name))
+    return;
+  list.push(name);
+};
+
+const myDmuP1PoisonEntries = (data) =>
+  data.myDmuP1PoisonTargets
+    .map((name) => ({
+      id: data.myDmuP1PoisonTargetIds?.[name] ?? myDmuGetHexIdByName(data, name),
+      name: name,
+      role: myDmuGetRpByName(data, name),
+    }))
+    .filter((entry) => entry.id !== undefined)
+    .sort((left, right) => myDmuRolePriority(left.role) - myDmuRolePriority(right.role));
+
+const myDmuApplyP1PoisonMarkers = (data, force = false) => {
+  if (!myDmuMarkEnabled(data, 'MyDMU_P1PoisonMarkV3'))
+    return false;
+
+  const desired = myDmuP1PoisonEntries(data)
+    .slice(0, 2)
+    .map((entry, index) => ({
+      id: entry.id,
+      marker: myDmuP1PoisonMarkers[index],
+    }));
+  if (desired.length < 2)
+    return false;
+
+  const signature = desired.map((item) => `${item.id}:${item.marker}`).join('|');
+  if (!force && data.myDmuP1PoisonMarkerSignature === signature)
+    return true;
+
+  return myDmuAfterOutput(data, myDmuMarkQueue(
+    data,
+    desired,
+    '绝妖星 P1 5078锁链',
+    'MyDMU_P1PoisonMarkV3',
+  ), () => {
+    data.myDmuP1PoisonMarkerSignature = signature;
+    return true;
+  });
+};
+
+const myDmuP1CombatantPosX = (combatants, sourceId) => {
+  const id = Number.parseInt(sourceId, 16);
+  if (!Number.isFinite(id))
+    return undefined;
+  return combatants.find((combatant) => combatant.ID === id)?.PosX;
+};
+
+const myDmuP1IceThunderText = (data, matches) => {
+  if (!myDmuP1CalloutEnabled(data))
+    return undefined;
+  const ice = myDmuVisibleSpell(data.myDmuP1Magic, matches, 'ice');
+  const thunder = myDmuVisibleSpell(data.myDmuP1Magic, matches, 'thunder');
+  if (ice === undefined)
+    return undefined;
+  const text = thunder === undefined
+    ? (ice === '假冰' ? '吃扇形' : '躲扇形')
+    : myDmuIceThunderEatText(thunder, ice);
+  return myDmuCacheSpeech(data, 'p1IceThunder', text);
+};
+
+const myDmuP1OpeningTriggers = [
+  {
+    id: '绝妖星 P1 神像实体类型',
+    type: 'CombatantMemory',
+    netRegex: { change: 'Add', pair: [{ key: 'BNpcID', value: Object.keys(myDmuP1StatueActions) }], capture: true },
+    run: (_data, matches) => {
+      const actorId = myDmuNormalizeActorId(matches.id);
+      const action = myDmuP1StatueActions[matches.pairBNpcID];
+      if (actorId === undefined || action === undefined)
+        return;
+      myDmuP1StatueIds.set(actorId, action);
+      if (myDmuP1StatueIds.size > 32)
+        myDmuP1StatueIds.delete(myDmuP1StatueIds.keys().next().value);
+    },
+  },
+  {
+    id: '绝妖星 P1 神像实体移除',
+    type: 'CombatantMemory',
+    netRegex: { change: 'Remove', capture: true },
+    run: (_data, matches) => myDmuP1StatueIds.delete(myDmuNormalizeActorId(matches.id)),
+  },
+  {
+    id: '绝妖星 P1 神像行动',
+    type: 'ActorControlExtra',
+    netRegex: { category: '019D', param1: '40', param2: '80', capture: true },
+    condition: (data) => myDmuP1CalloutEnabled(data),
+    durationSeconds: (_data, matches) =>
+      myDmuP1StatueIds.get(myDmuNormalizeActorId(matches.id))?.includes('神像') ? 10 : 5,
+    countdownSeconds: (_data, matches) =>
+      myDmuP1StatueIds.get(myDmuNormalizeActorId(matches.id))?.includes('神像') ? 10 : undefined,
+    alertText: (data, matches) => myDmuP1CalloutEnabled(data)
+      ? myDmuCacheSpeech(data, 'p1Statue', myDmuP1StatueIds.get(myDmuNormalizeActorId(matches.id))) : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p1Statue'),
+  },
+  {
+    id: '绝妖星 P1 冰雷读条记录',
+    type: 'StartsUsing',
+    netRegex: { id: Object.keys(myDmuVisibleSpellLabels), capture: true },
+    condition: (data) => data.myDmuPhase === 'p1',
+    preRun: (data, matches) => myDmuRecordVisibleSpell(data.myDmuP1Magic ??= {}, matches),
+  },
+  {
+    id: '绝妖星 P1 真假冰雷文字',
+    type: 'StartsUsing',
+    netRegex: { id: 'BA94', capture: true },
+    condition: (data) => myDmuP1CalloutEnabled(data) && data.myDmuP1GravenCount === 1,
+    delaySeconds: 0.3,
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    infoText: myDmuP1IceThunderText,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p1IceThunder'),
+  },
+];
+
+const myDmuP1Triggers = [
+  {
+    id: '绝妖星 P1 神像计数',
+    type: 'StartsUsing',
+    netRegex: { id: 'BCF2', capture: false },
+    condition: (data) => data.myDmuPhase === 'p1',
+    run: (data) => {
+      data.myDmuP1GravenCount++;
+      if (data.myDmuP1GravenCount === 2)
+        data.myDmuP1Stage = 'graven2';
+      else if (data.myDmuP1GravenCount >= 3)
+        data.myDmuP1Stage = 'graven3';
+    },
+  },
+  {
+    id: '绝妖星 P1 恶狠狠毁荡',
+    type: 'StartsUsing',
+    netRegex: { id: 'C403', capture: true },
+    condition: (data) => data.myDmuPhase === 'p1' &&
+      myDmuP1CalloutEnabled(data) && data.role === 'tank',
+    durationSeconds: 5,
+    alertText: (data) => myDmuP1CalloutEnabled(data) && data.role === 'tank'
+      ? myDmuCacheSpeech(data, 'p1ManaCharge', '死刑换T')
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p1ManaCharge'),
+  },
+  {
+    id: '绝妖星 P1 踩踏进入神像3',
+    type: 'StartsUsing',
+    netRegex: { id: 'BAB9', capture: false },
+    condition: (data) => data.myDmuPhase === 'p1',
+    run: (data) => data.myDmuP1Stage = 'graven3',
+  },
+  {
+    id: '绝妖星 P1 真假头标记录',
+    type: 'HeadMarker',
+    netRegex: {
+      id: [
+        myDmuP1Headmarkers.fakeFire,
+        myDmuP1Headmarkers.trueFire,
+        myDmuP1Headmarkers.fakeIce,
+        myDmuP1Headmarkers.trueIce,
+        myDmuP1Headmarkers.fakeThunder,
+        myDmuP1Headmarkers.trueThunder,
+      ],
+      capture: true,
+    },
+    condition: (data) => data.myDmuPhase === 'p1',
+    preRun: (data, matches) => myDmuP1RecordFakeHeadmarker(data, matches.id),
+  },
+  {
+    id: '绝妖星 P1 第一组连线',
+    type: 'Tether',
+    netRegex: { id: '002D', capture: true },
+    condition: (data) => data.myDmuPhase === 'p1' && data.myDmuP1GravenCount === 1 &&
+      myDmuP1CalloutEnabled(data),
+    preRun: (data, matches) => myDmuP1RecordUniqueName(data.myDmuP1Tethers, matches.target),
+    delaySeconds: 0.5,
+    durationSeconds: 6,
+    infoText: (data) => {
+      if (!myDmuP1CalloutEnabled(data))
+        return;
+      if (data.myDmuP1Tethers.length === 0)
+        return;
+      const onYou = data.myDmuP1Tethers.includes(data.me);
+      data.myDmuP1FirstTethered = onYou;
+      return myDmuCacheSpeech(data, 'p1FirstTether', onYou ? '击退' : '无');
+    },
+    tts: null,
+    soundVolume: 0,
+    run: (data) => {
+      if (myDmuSpeakCached(data, 'p1FirstTether') !== undefined)
+        data.myDmuP1Tethers = [];
+    },
+  },
+  {
+    id: '绝妖星 P1 连环环陷阱收集',
+    type: 'GainsEffect',
+    netRegex: { effectId: myDmuP1PoisonBuff, capture: true },
+    condition: (data) => data.myDmuPhase === 'p1',
+    preRun: (data, matches) => {
+      myDmuCancelScheduledClearMarks(data, 'p1Poison');
+      myDmuP1RecordUniqueName(data.myDmuP1PoisonTargets, matches.target);
+      data.myDmuP1PoisonTargetIds[matches.target] = matches.targetId;
+      data.myDmuP1PoisonDurations[matches.target] = myDmuNumber(matches.duration) ?? 3.5;
+      myDmuApplyP1PoisonMarkers(data);
+    },
+  },
+  {
+    id: '绝妖星 P1 连环环陷阱移除',
+    type: 'LosesEffect',
+    netRegex: { effectId: myDmuP1PoisonBuff, capture: true },
+    condition: (data) => data.myDmuPhase === 'p1',
+    preRun: (data, matches) => {
+      data.myDmuP1PoisonTargets = data.myDmuP1PoisonTargets.filter((name) => name !== matches.target);
+      delete data.myDmuP1PoisonTargetIds[matches.target];
+      delete data.myDmuP1PoisonDurations[matches.target];
+      data.myDmuP1PoisonMarkerSignature = undefined;
+      if (data.myDmuP1PoisonTargets.length === 0 && myDmuMarkConfigured(data, 'MyDMU_P1PoisonMarkV3'))
+        myDmuScheduleClearMarks(data, 'p1Poison', 1.2, (data) =>
+          data.myDmuP1PoisonTargets.length === 0 && myDmuMarkConfigured(data, 'MyDMU_P1PoisonMarkV3'));
+    },
+  },
+  {
+    id: '绝妖星 P1 5078锁链标点兜底',
+    type: 'StartsUsing',
+    netRegex: { id: ['BAA2', 'BAA3'], capture: false },
+    condition: (data) => data.myDmuPhase === 'p1',
+    suppressSeconds: 1,
+    run: (data) => myDmuRetryAction(
+      data,
+      'p1-poison-markers',
+      () => myDmuApplyP1PoisonMarkers(data, true),
+      6,
+      250,
+    ),
+  },
+  {
+    id: '绝妖星 P1 连环环陷阱预兆',
+    type: 'GainsEffect',
+    netRegex: { effectId: myDmuP1PoisonBuff, capture: true },
+    condition: (data) => data.myDmuPhase === 'p1' && myDmuP1CalloutEnabled(data),
+    delaySeconds: (_data, matches) => Math.max((myDmuNumber(matches.duration) ?? 0) - 3.5, 0),
+    durationSeconds: 3.5,
+    suppressSeconds: 1,
+    alarmText: (data) => myDmuP1CalloutEnabled(data) &&
+      data.myDmuP1PoisonTargets.includes(data.me)
+      ? myDmuCacheSpeech(data, 'p1Poison', '传毒出去')
+      : undefined,
+    alertText: (data) => myDmuP1CalloutEnabled(data) &&
+      !data.myDmuP1PoisonTargets.includes(data.me)
+      ? myDmuCacheSpeech(data, 'p1Poison', '吃毒')
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p1Poison'),
+  },
+  {
+    id: '绝妖星 P1 分摊分散头标',
+    type: 'HeadMarker',
+    netRegex: { id: [myDmuP1Headmarkers.stack, myDmuP1Headmarkers.spread], capture: true },
+    condition: (data) => data.myDmuPhase === 'p1' && myDmuP1CalloutEnabled(data),
+    delaySeconds: (data) => data.myDmuP1GravenCount === 1 && data.myDmuP1FirstTethered ? 1.65 : 0.5,
+    durationSeconds: 6,
+    suppressSeconds: 1,
+    alertText: (data, matches) => myDmuP1CalloutEnabled(data)
+      ? myDmuCacheSpeech(data, 'p1Headmarker', myDmuP1HeadmarkerText(data, matches.id))
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p1Headmarker'),
+  },
+  {
+    id: '绝妖星 P1 波动炮',
+    type: 'Ability',
+    netRegex: { id: 'BAA8', capture: true },
+    condition: (data) => data.myDmuPhase === 'p1' && data.myDmuP1GravenCount === 1 &&
+      myDmuP1CalloutEnabled(data),
+    preRun: (data, matches) => {
+      myDmuP1RecordUniqueName(data.myDmuP1WaveCannonTargets, matches.target);
+    },
+    durationSeconds: 6,
+    alertText: (data) => {
+      if (!myDmuP1CalloutEnabled(data))
+        return;
+      if (data.myDmuP1WaveCannonTargets.length < 4)
+        return;
+      const avoid = data.myDmuP1WaveCannonTargets.includes(data.me);
+      return myDmuCacheSpeech(data, 'p1WaveCannon', avoid ? '躲开' : '踩塔');
+    },
+    tts: null,
+    soundVolume: 0,
+    run: (data) => {
+      if (myDmuSpeakCached(data, 'p1WaveCannon') !== undefined)
+        data.myDmuP1WaveCannonTargets = [];
+    },
+  },
+  {
+    id: '绝妖星 P1 神像2 连线',
+    type: 'Tether',
+    netRegex: { id: '002D', capture: true },
+    condition: (data, matches) =>
+      myDmuP1CalloutEnabled(data) && data.myDmuP1GravenCount === 2 && matches.target === data.me,
+    promise: async (data, matches) => {
+      data.myDmuP1Graven2SourceX = undefined;
+      data.myDmuP1PlaceRock = false;
+      const sourceId = Number.parseInt(matches.sourceId, 16);
+      if (!Number.isFinite(sourceId))
+        return;
+      try {
+        const combatants = await myDmuQueryCombatants(data, [sourceId], 'p1.graven2-source');
+        data.myDmuP1Graven2SourceX = combatants[0]?.PosX;
+      } catch (error) {
+        myDmuActLog('P1 神像2连线位置查询失败', {
+          reason: 'source-combatant-query-failed',
+          error: `${error}`,
+          fallback: false,
+        });
+      }
+    },
+    durationSeconds: 6,
+    alertText: (data) => {
+      const x = data.myDmuP1Graven2SourceX;
+      if (x === undefined)
+        return myDmuCacheSpeech(data, 'p1Graven2Tether', '看连线');
+      data.myDmuP1PlaceRock = x >= 110;
+      return myDmuCacheSpeech(data, 'p1Graven2Tether', data.myDmuP1PlaceRock ? '石头' : '黑洞');
+    },
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p1Graven2Tether'),
+  },
+  {
+    id: '绝妖星 P1 神像2 延迟位置',
+    type: 'Tether',
+    netRegex: { id: '002D', capture: true },
+    condition: (data, matches) =>
+      myDmuP1CalloutEnabled(data) && data.myDmuP1GravenCount === 2 && matches.target === data.me,
+    preRun: (data, matches) => {
+      matches.myDmuP1Graven2TetherIndex = data.myDmuP1Graven2TetherCount;
+      data.myDmuP1Graven2TetherCount++;
+    },
+    delaySeconds: (_data, matches) => matches.myDmuP1Graven2TetherIndex === 1 ? 6 : 8.5,
+    durationSeconds: 4,
+    alarmText: (data) => data.myDmuP1PlaceRock ? myDmuCacheSpeech(data, 'p1Graven2Late', '出去放石头') : undefined,
+    infoText: (data) => data.myDmuP1PlaceRock ? undefined : myDmuCacheSpeech(data, 'p1Graven2Late', '中间'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p1Graven2Late'),
+  },
+  {
+    id: '绝妖星 P1 神像3 箭头',
+    type: 'GainsEffect',
+    netRegex: { effectId: Object.keys(myDmuP1ArrowBuffs), capture: true },
+    condition: (data, matches) => data.myDmuPhase === 'p1' && myDmuP1IsGraven3(data) &&
+      myDmuP1CalloutEnabled(data) && matches.target === data.me,
+    preRun: (data, matches) => {
+      const direction = myDmuP1ArrowBuffs[matches.effectId.toUpperCase()];
+      if (direction === undefined)
+        return;
+      data.myDmuP1Arrow.push({ direction: direction, duration: myDmuNumber(matches.duration) ?? 0 });
+      if (data.myDmuP1Arrow.length !== 2)
+        return;
+      const [first, second] = data.myDmuP1Arrow.sort((a, b) => a.duration - b.duration);
+      myDmuCacheSpeech(data, 'p1Arrow', `${first.direction} + ${second.direction}`);
+    },
+    durationSeconds: 10,
+    infoText: (data, matches) => myDmuP1CalloutEnabled(data) && matches.target === data.me
+      ? data.myDmuSpeech?.p1Arrow
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p1Arrow'),
+  },
+  {
+    id: '绝妖星 P1 神像3 连线收集',
+    type: 'Tether',
+    netRegex: { id: '002D', capture: true },
+    condition: (data) => data.myDmuPhase === 'p1' && myDmuP1IsGraven3(data) &&
+      myDmuP1CalloutEnabled(data),
+    preRun: (data, matches) => {
+      if (!data.myDmuP1Graven3Tethers.some((entry) => entry.target === matches.target))
+        data.myDmuP1Graven3Tethers.push({ sourceId: matches.sourceId, target: matches.target });
+    },
+  },
+  {
+    id: '绝妖星 P1 神像3 连线',
+    type: 'Tether',
+    netRegex: { id: '002D', capture: true },
+    condition: (data, matches) =>
+      data.myDmuPhase === 'p1' && myDmuP1IsGraven3(data) && matches.target === data.me &&
+      myDmuP1CalloutEnabled(data),
+    delaySeconds: 3,
+    durationSeconds: 7,
+    promise: async (data) => {
+      try {
+        const sourceIds = [...new Set(data.myDmuP1Graven3Tethers
+          .map((entry) => myDmuNormalizeActorId(entry.sourceId))
+          .filter((id) => /^4[0-9A-F]{7}$/u.test(id ?? '')))];
+        data.myDmuP1Combatants = sourceIds.length === 0
+          ? []
+          : await myDmuQueryCombatants(data, sourceIds, 'p1.graven3-route');
+      } catch (error) {
+        data.myDmuP1Combatants = [];
+        myDmuActLog('P1 神像3连线位置查询失败', {
+          reason: 'route-combatant-query-failed',
+          error: `${error}`,
+          fallback: false,
+        });
+      }
+    },
+    alertText: (data) => {
+      if (!myDmuP1CalloutEnabled(data))
+        return;
+      const tether = data.myDmuP1Graven3Tethers.find((entry) => entry.target === data.me);
+      const x = tether === undefined ? undefined : myDmuP1CombatantPosX(data.myDmuP1Combatants, tether.sourceId);
+      if (x === undefined)
+        return myDmuCacheSpeech(data, 'p1Graven3Tether', '看连线');
+      return x < 100 ? myDmuCacheSpeech(data, 'p1Graven3Tether', '去外面') : undefined;
+    },
+    infoText: (data) => {
+      if (!myDmuP1CalloutEnabled(data))
+        return;
+      const tether = data.myDmuP1Graven3Tethers.find((entry) => entry.target === data.me);
+      const x = tether === undefined ? undefined : myDmuP1CombatantPosX(data.myDmuP1Combatants, tether.sourceId);
+      if (x === undefined || x < 100)
+        return;
+      return myDmuCacheSpeech(data, 'p1Graven3Tether', '在里面');
+    },
+    tts: null,
+    soundVolume: 0,
+    run: (data) => {
+      myDmuSpeakCached(data, 'p1Graven3Tether');
+    },
+  },
+  {
+    id: '绝妖星 P1 制裁之光',
+    type: 'StartsUsing',
+    netRegex: { id: 'C622', capture: false },
+    condition: (data) => myDmuP1CalloutEnabled(data),
+    durationSeconds: 5,
+    infoText: (data) =>
+      myDmuCacheSpeech(data, 'p1LightOfJudgment', data.role === 'tank' || data.role === 'healer' ? '大AOE，后接死刑' : '大AOE'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p1LightOfJudgment'),
+  },
+];
+
+// P2 八轮塔
+
+const myDmuP2ARounds = new Set([1, 2, 3, 8]);
+const myDmuP2Pair2222IdleOddModes = {
+  role: 'role',
+  cone: 'cone',
+};
+const myDmuP2OddStrategies = {
+  original: 'original',
+  melee: 'melee',
+};
+const myDmuP2Pair2222Groups = [
+  ['MT', 'H1'],
+  ['ST', 'H2'],
+  ['D1', 'D3'],
+  ['D2', 'D4'],
+];
+const myDmuP2Pair2222IdleOrder = ['MT', 'ST', 'D1', 'D2', 'H1', 'H2', 'D3', 'D4'];
+const myDmuP2Pair2222IdleMarkers = ['attack5', 'attack7', 'attack6', 'attack8'];
+const myDmuP2OddActiveMarkers = ['triangle', 'circle', 'stop1', 'stop2'];
+const myDmuP2EvenActiveMarkers = ['bind1', 'bind2', 'attack1', 'attack2'];
+const myDmuP2Headmarkers = {
+  '02CB': 'stack',
+  '02CC': 'spread',
+  '02CD': 'cone',
+};
+const myDmuP2TowerMapEffectFlags = '00020001';
+const myDmuP2TowerPoints = {
+  '01': { index: 1, label: '1', x: 100, z: 92 },
+  '02': { index: 2, label: '2', x: 105.657, z: 94.343 },
+  '03': { index: 3, label: '3', x: 108, z: 100 },
+  '04': { index: 4, label: '4', x: 105.657, z: 105.657 },
+  '05': { index: 5, label: '5', x: 100, z: 108 },
+  '06': { index: 6, label: '6', x: 94.343, z: 105.657 },
+  '07': { index: 7, label: '7', x: 92, z: 100 },
+  '08': { index: 8, label: '8', x: 94.343, z: 94.343 },
+};
+const myDmuP2ProgressBuff = '13DB';
+
 const myDmuResetP2 = (data) => {
   myDmuCancelOwnedTask(data, 'p2:round-8');
-  data.myDmuP2Round8Timer = undefined;
   data.myDmuP2Initial = {};
   data.myDmuP2Current = {};
   data.myDmuP2GroupA = [];
@@ -1770,12 +1776,10 @@ const myDmuResetP2 = (data) => {
   data.myDmuP2GroupMismatches = {};
   data.myDmuP2CalloutShown = {};
   data.myDmuP2InitialLocked = false;
-  data.myDmuP2AppliedRounds = {};
   data.myDmuP2AppliedRoundSignatures = {};
   data.myDmuP2RoundSeen = {};
   data.myDmuP2Round = 0;
   data.myDmuP2AbilityRound = 0;
-  data.myDmuP2Round8Timer = undefined;
   data.myDmuP2BuffCounts = {};
   data.myDmuP2FuturePastCount = 0;
   data.myDmuP2AllThingsEndingCalloutCount = 0;
@@ -1790,187 +1794,6 @@ const myDmuResetP2 = (data) => {
   data.myDmuP2TowerAbilityRounds = {};
   data.myDmuP2TowerFallbackLogs = {};
   data.myDmuP2TowerDecisionLogs = {};
-};
-
-const myDmuResetP3Mahjong = (data) => {
-  data.myDmuP3Mahjong = {
-    markers: {},
-    lines: [],
-    lineSources: {},
-    earlyShockwaveSeen: false,
-    plan: undefined,
-    marked: false,
-    calloutShown: false,
-    resolveCount: 0,
-    resolvedTargetIds: {},
-  };
-};
-
-const myDmuResetP3Targets = (data) => {
-  data.myDmuP3Targets = {
-    first: [],
-    second: [],
-    third: [],
-    marked: false,
-  };
-};
-
-const myDmuCancelP4Timers = (data) => {
-  for (const key of Object.keys(data.myDmuP4?.markTimers ?? {}))
-    myDmuCancelOwnedTask(data, `p4:timer:${key}`);
-  if (data.myDmuP4 !== undefined)
-    data.myDmuP4.markTimers = {};
-};
-
-const myDmuResetP4 = (data) => {
-  myDmuCancelP4Timers(data);
-  data.myDmuP4 = {
-    truth: { ex: undefined, chaos: undefined },
-    truthAt: { ex: undefined, chaos: undefined },
-    truthEvents: { ex: [], chaos: [] },
-    buffs: {},
-    buffRecords: [],
-    buffChatSent: {},
-    buffSerial: 0,
-    elementMarked: {},
-    elementCleared: {},
-    petrifyMarked: {},
-    petrifyCleared: {},
-    markAssignments: {},
-    markActorKinds: {},
-    markActorMarkers: {},
-    markAppliedAt: {},
-    markTimers: {},
-    mandarinDuck: {},
-    lateSpell: {},
-    magicStorage: myDmuNewP4MagicStorage(),
-    flutteringUltimateCount: 0,
-  };
-};
-
-const myDmuResetP5 = (data) => {
-  data.myDmuP5 = {
-    mitigationSent: {},
-    scholarShieldCount: 0,
-    symphonyCrowdTargets: [],
-    symphonyCrowdLastSize: 0,
-    floods: [],
-    trioBuffs: [],
-    trioTowers: [],
-    trioLitTowers: [],
-    trioPending: [],
-    trioCount: 0,
-    trioIdle: false,
-    trioFirstAnnounced: false,
-    magicHitCount: 0,
-    softEnrageStep: 0,
-  };
-};
-
-const myDmuResetAll = (data) => {
-  myDmuResetP1(data);
-  myDmuResetP2(data);
-  myDmuResetP3Mahjong(data);
-  myDmuResetP3Targets(data);
-  myDmuResetP4(data);
-  myDmuResetP5(data);
-};
-
-const myDmuInitState = () => {
-  const previous = myDmuTaskLifecycleRegistry.currentData;
-  if (previous !== undefined)
-    myDmuBeginLifecycleCleanup(previous, 'pull-replaced');
-  const data = {
-    myDmuPhase: 'p1',
-    myDmuSpeech: {},
-    myDmuMarkState: myDmuNewMarkState(),
-    myDmuP1GravenCount: 0,
-    myDmuP1Stage: 'opening',
-    myDmuP1Fake: { fire: false, ice: false, thunder: false },
-    myDmuP1Tethers: [],
-    myDmuP1PoisonTargets: [],
-    myDmuP1PoisonTargetIds: {},
-    myDmuP1PoisonDurations: {},
-    myDmuP1PoisonMarkerSignature: undefined,
-    myDmuP1WaveCannonTargets: [],
-    myDmuP1PlaceRock: false,
-    myDmuP1FirstTethered: false,
-    myDmuP1Arrow: [],
-    myDmuP1Graven3Tethers: [],
-    myDmuP1Combatants: [],
-    myDmuP1Graven2TetherCount: 1,
-    myDmuP1Graven2SourceX: undefined,
-    myDmuP2Initial: {},
-    myDmuP2Current: {},
-    myDmuP2GroupA: [],
-    myDmuP2GroupB: [],
-    myDmuP2InitialSlots: { A: [], B: [] },
-    myDmuP2PointSlots: {},
-    myDmuP2GroupMismatches: {},
-    myDmuP2CalloutShown: {},
-    myDmuP2InitialLocked: false,
-    myDmuP2AppliedRounds: {},
-    myDmuP2AppliedRoundSignatures: {},
-    myDmuP2RoundSeen: {},
-    myDmuP2Round: 0,
-    myDmuP2AbilityRound: 0,
-    myDmuP2Round8Timer: undefined,
-    myDmuP2BuffCounts: {},
-    myDmuP2FuturePastCount: 0,
-    myDmuP2AllThingsEndingCalloutCount: 0,
-    myDmuP2CombatantPositions: {},
-    myDmuP2TowerRoundCount: 0,
-    myDmuP2TowerCurrentRound: undefined,
-    myDmuP2TowerLastAt: undefined,
-    myDmuP2TowerRounds: {},
-    myDmuP2TowerAbilityRoundCount: 0,
-    myDmuP2TowerAbilityCurrentRound: undefined,
-    myDmuP2TowerAbilityLastAt: undefined,
-    myDmuP2TowerAbilityRounds: {},
-    myDmuP2TowerFallbackLogs: {},
-    myDmuP2TowerDecisionLogs: {},
-    myDmuP3Mahjong: {
-      markers: {},
-      lines: [],
-      lineSources: {},
-      earlyShockwaveSeen: false,
-      plan: undefined,
-      marked: false,
-      calloutShown: false,
-      resolveCount: 0,
-      resolvedTargetIds: {},
-    },
-    myDmuP3Targets: {
-      first: [],
-      second: [],
-      third: [],
-      marked: false,
-    },
-    myDmuP4: {
-      truth: { ex: undefined, chaos: undefined },
-      truthAt: { ex: undefined, chaos: undefined },
-      truthEvents: { ex: [], chaos: [] },
-      buffs: {},
-      buffRecords: [],
-      buffChatSent: {},
-      buffSerial: 0,
-      elementMarked: {},
-      elementCleared: {},
-      petrifyMarked: {},
-      petrifyCleared: {},
-      markAssignments: {},
-      markActorKinds: {},
-      markActorMarkers: {},
-      markAppliedAt: {},
-      markTimers: {},
-      mandarinDuck: {},
-      lateSpell: {},
-      flutteringUltimateCount: 0,
-    },
-  };
-  myDmuStartTaskGeneration(data, 'pull-init');
-  myDmuRegisterLifecycleListeners();
-  return data;
 };
 
 const myDmuP2EntryFromHeadmarker = (data, matches, mechanic) => {
@@ -2169,12 +1992,10 @@ const myDmuP2RecordTowerMapEffect = (data, matches) => {
   data.myDmuP2TowerRounds ??= {};
   let round = data.myDmuP2TowerCurrentRound;
   let current = round === undefined ? undefined : data.myDmuP2TowerRounds[round];
-  if (
-    current === undefined ||
-    (data.myDmuP2TowerLastAt !== undefined && now - data.myDmuP2TowerLastAt > 1500) ||
-    (current.points?.length ?? 0) >= 2
-  ) {
+  if (current === undefined || now - data.myDmuP2TowerLastAt > 1500) {
     round = (data.myDmuP2TowerRoundCount ?? 0) + 1;
+    if (round > 8)
+      return false;
     data.myDmuP2TowerRoundCount = round;
     data.myDmuP2TowerCurrentRound = round;
     current = { round, startedAt: now, byLocation: {}, points: [] };
@@ -2182,7 +2003,7 @@ const myDmuP2RecordTowerMapEffect = (data, matches) => {
   }
   data.myDmuP2TowerLastAt = now;
 
-  if (current.byLocation[location] !== undefined)
+  if (current.byLocation[location] !== undefined || current.points.length === 2)
     return true;
 
   current.byLocation[location] = { ...base, location };
@@ -2525,8 +2346,6 @@ const myDmuP2Partition = (data, round) => {
   return { active, idle };
 };
 
-const myDmuP2IdleSlots = (data, round) => myDmuP2Partition(data, round)?.idle ?? [];
-
 const myDmuP2DesiredMarkers = (data, round) => {
   const partition = myDmuP2Partition(data, round);
   if (partition === undefined)
@@ -2556,7 +2375,6 @@ const myDmuApplyP2Round = (data, round) => {
     `绝妖星 P2 八轮塔 ${round}`,
     'MyDMU_P2TowerMarkV3',
   ), () => {
-    data.myDmuP2AppliedRounds[round] = true;
     data.myDmuP2AppliedRoundSignatures[round] = signature;
     return true;
   });
@@ -2676,6 +2494,478 @@ const myDmuP2FuturePastText = (data, type) => {
     return type === 'future' ? '未来：穿' : '过去：原地';
   return type === 'future' ? '未来：塔对面' : '过去：塔中间';
 };
+
+const myDmuP2TowerTimelineTriggers = [...Array(8).keys()].map((index) => {
+  const round = index + 1;
+  return {
+    id: `绝妖星 P2 八轮塔 ${round}`,
+    regex: new RegExp(`^(?:The Path of Light|光之波动) ${round}$`),
+    beforeSeconds: 1.2,
+    preRun: (data) => {
+      data.myDmuP2Round = round;
+      myDmuApplyP2Round(data, round);
+    },
+    infoText: (data) => {
+      if (!myDmuBooleanConfig(data, 'MyDMU_P2TowerCallout', false))
+        return undefined;
+      return myDmuP2TakeCallout(data, round, `p2Tower${round}`);
+    },
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, `p2Tower${round}`),
+  };
+});
+
+const myDmuP2Triggers = [
+  {
+    id: '绝妖星 P2 终末双腕',
+    type: 'StartsUsing',
+    netRegex: { id: 'C24C', capture: false },
+    condition: (data) =>
+      data.role === 'tank' &&
+      myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
+    durationSeconds: 5,
+    infoText: (data) => myDmuCacheSpeech(data, 'p2UltimateEmbrace', '双T死刑'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p2UltimateEmbrace'),
+  },
+  {
+    id: '绝妖星 P2 遗弃末世',
+    type: 'StartsUsing',
+    netRegex: { id: 'BABC', capture: false },
+    condition: (data) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
+    durationSeconds: 5,
+    infoText: (data) => myDmuCacheSpeech(data, 'p2Forsaken', '大AOE'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p2Forsaken'),
+  },
+  {
+    id: '绝妖星 P2 未来终结',
+    type: 'StartsUsing',
+    netRegex: { id: 'BAD2', capture: false },
+    condition: (data) => data.myDmuPhase === 'p2' &&
+      myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
+    preRun: (data) => data.myDmuP2FuturePastCount++,
+    delaySeconds: 7,
+    durationSeconds: (data) => data.myDmuP2FuturePastCount === 4 ? 10 : 5,
+    infoText: (data) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true)
+      ? myDmuCacheSpeech(data, 'p2FuturePast', myDmuP2FuturePastText(data, 'future'))
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p2FuturePast'),
+  },
+  {
+    id: '绝妖星 P2 过去终结',
+    type: 'StartsUsing',
+    netRegex: { id: 'BAD3', capture: false },
+    condition: (data) => data.myDmuPhase === 'p2' &&
+      myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
+    preRun: (data) => data.myDmuP2FuturePastCount++,
+    delaySeconds: 7,
+    durationSeconds: (data) => data.myDmuP2FuturePastCount === 4 ? 10 : 5,
+    infoText: (data) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true)
+      ? myDmuCacheSpeech(data, 'p2FuturePast', myDmuP2FuturePastText(data, 'past'))
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p2FuturePast'),
+  },
+  {
+    id: '绝妖星 P2 消灭之脚',
+    type: 'StartsUsing',
+    netRegex: { id: ['BADC', 'BADD'], capture: true },
+    condition: (data) => data.myDmuPhase === 'p2' &&
+      myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
+    preRun: (data) => data.myDmuP2AllThingsEndingCalloutCount++,
+    durationSeconds: 4,
+    suppressSeconds: 1,
+    alertText: (data, matches) => {
+      if (!myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true))
+        return undefined;
+      const count = data.myDmuP2AllThingsEndingCalloutCount;
+      const text = count <= 3
+        ? '走'
+        : count === 4
+          ? matches.id.toUpperCase() === 'BADC' ? '穿到背后' : '留在原地'
+          : undefined;
+      return myDmuCacheSpeech(data, 'p2AllThingsEnding', text);
+    },
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p2AllThingsEnding'),
+  },
+  {
+    id: '绝妖星 P2 制裁之光',
+    type: 'StartsUsing',
+    netRegex: { id: 'BABD', capture: false },
+    condition: (data) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
+    durationSeconds: 5,
+    infoText: (data) => myDmuCacheSpeech(data, 'p2LightOfJudgment', '大AOE'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p2LightOfJudgment'),
+  },
+  {
+    id: '绝妖星 P2 单翼半场',
+    type: 'StartsUsing',
+    netRegex: { id: ['BACD', 'BACE'], capture: true },
+    condition: (data) => data.myDmuPhase === 'p2' &&
+      myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
+    durationSeconds: 5,
+    infoText: (data, matches) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true)
+      ? myDmuCacheSpeech(data, 'p2SingleWing', matches.id === 'BACD' ? '去右' : '去左')
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p2SingleWing'),
+  },
+  {
+    id: '绝妖星 P2 双翼破坏',
+    type: 'StartsUsing',
+    netRegex: { id: 'C487', capture: false },
+    condition: (data) => data.myDmuPhase === 'p2' &&
+      myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
+    durationSeconds: 5,
+    infoText: (data) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true)
+      ? myDmuCacheSpeech(
+        data,
+        'p2WingsOfDestruction',
+        data.role === 'tank' ? '双翅膀：近远' : '最大近战，避开坦克',
+      )
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p2WingsOfDestruction'),
+  },
+  {
+    id: '绝妖星 P2 疼飕飕暴风',
+    type: 'StartsUsing',
+    netRegex: { id: 'C3F7', capture: false },
+    condition: (data) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
+    durationSeconds: 5,
+    infoText: (data) => myDmuCacheSpeech(data, 'p2AeroAssault', '去脚下'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p2AeroAssault'),
+  },
+  {
+    id: '绝妖星 P2 事计数',
+    type: 'GainsEffect',
+    netRegex: { effectId: myDmuP2ProgressBuff, capture: true },
+    condition: (data) => data.myDmuPhase === 'p2',
+    preRun: (data, matches) => {
+      const count = Number(matches.count);
+      const value = Number.isFinite(count) ? count : 0;
+      if (matches.targetId !== undefined)
+        data.myDmuP2BuffCounts[matches.targetId] = value;
+      if (matches.target !== undefined)
+        data.myDmuP2BuffCounts[matches.target] = value;
+    },
+  },
+  {
+    id: '绝妖星 P2 事计数清除',
+    type: 'LosesEffect',
+    netRegex: { effectId: myDmuP2ProgressBuff, capture: true },
+    condition: (data) => data.myDmuPhase === 'p2',
+    preRun: (data, matches) => {
+      if (matches.targetId !== undefined)
+        data.myDmuP2BuffCounts[matches.targetId] = 0;
+      if (matches.target !== undefined)
+        data.myDmuP2BuffCounts[matches.target] = 0;
+    },
+  },
+  {
+    id: '绝妖星 P2 八轮塔塔位',
+    type: 'MapEffect',
+    netRegex: {
+      flags: myDmuP2TowerMapEffectFlags,
+      location: Object.keys(myDmuP2TowerPoints),
+      capture: true,
+    },
+    condition: (data) => data.myDmuPhase === 'p2',
+    run: (data, matches) => myDmuP2RecordTowerMapEffect(data, matches),
+  },
+  {
+    id: '绝妖星 P2 光之波动位置记录',
+    type: 'Ability',
+    netRegex: { id: 'BABE', capture: true },
+    condition: (data) => data.myDmuPhase === 'p2',
+    run: (data, matches) => myDmuP2RecordAbilityPosition(data, matches),
+  },
+  {
+    id: '绝妖星 P2 八轮塔头标',
+    type: 'HeadMarker',
+    netRegex: { id: Object.keys(myDmuP2Headmarkers), capture: true },
+    condition: (data) => data.myDmuPhase === 'p2',
+    promise: (data, matches) => {
+      matches.myDmuP2TaskFence = myDmuCaptureTaskFence(data);
+      return myDmuP2RememberCombatantPosition(data, matches.targetId);
+    },
+    run: (data, matches) => {
+      if (myDmuTaskFenceCurrent(data, matches.myDmuP2TaskFence))
+        myDmuHandleP2Headmarker(data, matches);
+    },
+  },
+  {
+    id: '绝妖星 P2 八轮塔初始事件播报',
+    type: 'HeadMarker',
+    netRegex: { id: Object.keys(myDmuP2Headmarkers), capture: true },
+    condition: (data) =>
+      data.myDmuPhase === 'p2' &&
+      myDmuBooleanConfig(data, 'MyDMU_P2TowerCallout', false),
+    delaySeconds: 0.1,
+    durationSeconds: 10.2,
+    infoText: (data, matches) => {
+      const seen = data.myDmuP2RoundSeen?.[1] ?? {};
+      if (seen[matches.targetId] !== true || Object.keys(seen).length < 8)
+        return undefined;
+      return myDmuP2TakeCallout(data, 1, 'p2TowerEventInitial');
+    },
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p2TowerEventInitial'),
+  },
+  {
+    id: '绝妖星 P2 八轮塔后续事件播报',
+    type: 'HeadMarker',
+    netRegex: { id: Object.keys(myDmuP2Headmarkers), capture: true },
+    condition: (data) =>
+      data.myDmuPhase === 'p2' &&
+      myDmuBooleanConfig(data, 'MyDMU_P2TowerCallout', false),
+    delaySeconds: 3,
+    durationSeconds: 9,
+    infoText: (data, matches) =>
+      myDmuP2TakePointCalloutForTarget(data, matches.targetId, 2, 7, 'p2TowerEventFollowup'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p2TowerEventFollowup'),
+  },
+  {
+    id: '绝妖星 P2 光之波动轮次校验',
+    type: 'Ability',
+    netRegex: { id: 'BABE', capture: true },
+    condition: (data) => data.myDmuPhase === 'p2',
+    run: (data, matches) => {
+      const round = myDmuP2RecordAbilityRound(data, matches);
+      if (round === undefined)
+        return;
+      myDmuApplyP2Round(data, round);
+      if (round === 7)
+        myDmuScheduleP2Round8(data);
+      if (round >= 8 && myDmuMarkConfigured(data, 'MyDMU_P2TowerMarkV3'))
+        myDmuScheduleClearMarks(data, 'p2Tower', 1.2, (data) =>
+          (data.myDmuP2AbilityRound ?? 0) >= 8 && myDmuMarkConfigured(data, 'MyDMU_P2TowerMarkV3'));
+    },
+  },
+  {
+    id: '绝妖星 P2 八轮塔第八轮事件播报',
+    type: 'Ability',
+    netRegex: { id: 'BABE', capture: false },
+    condition: (data) =>
+      data.myDmuPhase === 'p2' &&
+      myDmuBooleanConfig(data, 'MyDMU_P2TowerCallout', false),
+    delaySeconds: 0.1,
+    suppressSeconds: 1,
+    durationSeconds: 9,
+    infoText: (data) => data.myDmuP2AbilityRound === 7
+      ? myDmuP2TakeCallout(data, 8, 'p2TowerEventRound8')
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p2TowerEventRound8'),
+  },
+];
+
+const myDmuP2CleanupTrigger = {
+  id: '绝妖星 P2 结束清除标点',
+  type: 'StartsUsing',
+  netRegex: { id: 'C3F7', capture: false },
+  delaySeconds: 1,
+  run: (data) => myDmuClearOwnedMarks(data, ['MyDMU_P2TowerMarkV3'], '绝妖星 P2 结束清除标点'),
+};
+
+// P3 防火墙、麻将和一二三目标
+
+const myDmuP3TargetFirstSecondOrder = ['D1', 'D2', 'D3', 'D4', 'MT', 'ST', 'H2', 'H1'];
+const myDmuP3TargetThirdOrder = ['MT', 'ST', 'D1', 'D2', 'D3', 'D4', 'H2', 'H1'];
+
+const myDmuP3MahjongHeadmarkers = {
+  '0150': 1,
+  '0151': 2,
+  '0152': 3,
+  '0153': 4,
+  '01B5': 5,
+  '01B6': 6,
+  '01B7': 7,
+  '01B8': 8,
+};
+const myDmuP3MahjongDirectMarkers = {
+  1: 'attack1',
+  2: 'attack2',
+  3: 'attack3',
+  4: 'attack4',
+  5: 'square',
+  6: 'bind3',
+  7: 'bind2',
+  8: 'bind1',
+};
+const myDmuP3MahjongLeftMarkers = ['attack1', 'attack2', 'attack3', 'attack4'];
+const myDmuP3MahjongRightMarkers = ['bind1', 'bind2', 'bind3', 'square'];
+const myDmuP3MahjongLineMaxPointDistance = 10;
+const myDmuP3MahjongPoints = [
+  { index: 1, label: 'A', x: 100, z: 88 },
+  { index: 2, label: '1', x: 108.485, z: 91.515 },
+  { index: 3, label: 'B', x: 112, z: 100 },
+  { index: 4, label: '2', x: 108.485, z: 108.485 },
+  { index: 5, label: 'C', x: 100, z: 112 },
+  { index: 6, label: '3', x: 91.515, z: 108.485 },
+  { index: 7, label: 'D', x: 88, z: 100 },
+  { index: 8, label: '4', x: 91.515, z: 91.515 },
+];
+
+const myDmuP3TargetBuffs = {
+  BBC: 'first',
+  BBD: 'second',
+  BBE: 'third',
+};
+const myDmuP3ElementDebuffs = {
+  '640': { kind: 'fire', text: '火' },
+  '641': { kind: 'water', text: '水' },
+  '642': { kind: 'wind', text: '背对BOSS' },
+  '643': { kind: 'antiwind', text: '面向艾克斯迪斯' },
+};
+
+const myDmuP3FirewallEffects = {
+  '1060': {
+    targetKind: 'chaos',
+    text: '打卡奥斯',
+  },
+  '1062': {
+    targetKind: 'exdeath',
+    text: '打艾克斯迪司',
+  },
+};
+
+const myDmuResetP3 = (data) => {
+  data.myDmuP3Mahjong = {
+    markers: {},
+    lines: [],
+    lineSources: {},
+    earlyShockwaveSeen: false,
+    plan: undefined,
+    marked: false,
+    calloutShown: false,
+    resolveCount: 0,
+    resolvedTargetIds: {},
+  };
+  data.myDmuP3Targets = {
+    first: [],
+    second: [],
+    third: [],
+    marked: false,
+  };
+  data.myDmuP3FirewallTargetKind = undefined;
+  data.myDmuP3Mud = undefined;
+};
+
+const myDmuP3FirewallInfo = (effectId) =>
+  myDmuP3FirewallEffects[effectId?.toString().toUpperCase()];
+
+const myDmuBossKindFromName = (name) => {
+  const text = name?.toString();
+  if (text === undefined)
+    return undefined;
+  if (/艾克斯迪司|Exdeath/i.test(text))
+    return 'exdeath';
+  if (/卡奥斯|Chaos/i.test(text))
+    return 'chaos';
+  return undefined;
+};
+
+const myDmuP3FirewallTargetText = (kind) =>
+  Object.values(myDmuP3FirewallEffects).find((info) => info.targetKind === kind)?.text;
+
+const myDmuP3FirewallWrongTargetText = (data, matches) => {
+  if (matches.source !== data.me)
+    return undefined;
+  const normalizedId = matches.id?.toString().toUpperCase().replace(/^0+/u, '');
+  if (normalizedId === '7' || normalizedId === '8')
+    return undefined;
+  const targetKind = myDmuBossKindFromName(matches.target);
+  if (targetKind === undefined || data.myDmuP3FirewallTargetKind === undefined)
+    return undefined;
+  if (targetKind === data.myDmuP3FirewallTargetKind)
+    return undefined;
+  const correct = myDmuP3FirewallTargetText(data.myDmuP3FirewallTargetKind);
+  if (correct === undefined)
+    return undefined;
+  return `打错目标：${correct}`;
+};
+
+const myDmuCombatantTargetId = (combatant) =>
+  myDmuNormalizeActorId(
+    combatant?.TargetID ??
+    combatant?.TargetId ??
+    combatant?.targetID ??
+    combatant?.PCTargetID ??
+    combatant?.NPCTargetID,
+  );
+
+const myDmuUpdateSelectedTargetId = async (data) => {
+  data.myDmuP3FirewallSelectedTargetId = undefined;
+  const ownId = myDmuNormalizeActorId(myDmuGetHexIdByName(data, data.me));
+  if (!/^1[0-9A-F]{7}$/u.test(ownId ?? ''))
+    return;
+  const taskFence = myDmuCaptureTaskFence(data);
+  try {
+    const combatants = await myDmuQueryCombatants(data, [ownId], 'p3.firewall-target');
+    if (!myDmuTaskFenceCurrent(data, taskFence))
+      return;
+    const me = combatants.find((combatant) => combatant?.Name === data.me);
+    data.myDmuP3FirewallSelectedTargetId = myDmuCombatantTargetId(me ?? combatants[0]);
+  } catch (_err) {
+    if (!myDmuTaskFenceCurrent(data, taskFence))
+      return;
+    data.myDmuP3FirewallSelectedTargetId = undefined;
+  }
+};
+
+const myDmuP3FirewallSelectedWrongTargetText = (data, matches) => {
+  const selectedTargetId = data.myDmuP3FirewallSelectedTargetId;
+  const hitTargetId = myDmuNormalizeActorId(matches.targetId);
+  if (selectedTargetId === undefined || hitTargetId === undefined || selectedTargetId !== hitTargetId)
+    return undefined;
+  return myDmuP3FirewallWrongTargetText(data, matches);
+};
+
+const myDmuP3SelectedTargetHitText = (data, matches, text) => {
+  const selectedTargetId = data.myDmuP3FirewallSelectedTargetId;
+  const hitTargetId = myDmuNormalizeActorId(matches.targetId);
+  if (selectedTargetId === undefined || hitTargetId === undefined || selectedTargetId !== hitTargetId)
+    return undefined;
+  return text;
+};
+
+const myDmuP3TargetFirstPriority = (data) =>
+  myDmuParseRoleOrder(
+    myDmuConfigValue(data, 'MyDMU_P3TargetFirstPriority'),
+    myDmuP3TargetFirstSecondOrder,
+  );
+
+const myDmuP3TargetSecondPriority = (data) =>
+  myDmuParseRoleOrder(
+    myDmuConfigValue(data, 'MyDMU_P3TargetSecondPriority'),
+    myDmuP3TargetFirstSecondOrder,
+  );
+
+const myDmuP3TargetThirdPriority = (data) =>
+  myDmuParseRoleOrder(
+    myDmuConfigValue(data, 'MyDMU_P3TargetThirdPriority'),
+    myDmuP3TargetThirdOrder,
+  );
 
 const myDmuP3ElementDebuffText = (matches) => {
   const buff = myDmuP3ElementDebuffs[matches.effectId?.toUpperCase()];
@@ -2875,6 +3165,651 @@ const myDmuRecordP3MahjongLine = (data, matches) => {
     state.plan = myDmuBuildMahjongPlan(state.lines);
 };
 
+const myDmuSortTargetEntries = (entries, order) =>
+  entries.sort((a, b) => myDmuRolePriority(a.role, order) - myDmuRolePriority(b.role, order));
+
+const myDmuTryApplyP3TargetMarkers = (data) => {
+  if (!myDmuMarkEnabled(data, 'MyDMU_P3TargetMarkV3'))
+    return false;
+  const state = data.myDmuP3Targets;
+  if (state.marked)
+    return true;
+  if (state.first.length !== 3 || state.second.length !== 3 || state.third.length !== 2)
+    return false;
+
+  const firstOrder = myDmuP3TargetFirstPriority(data);
+  const secondOrder = myDmuP3TargetSecondPriority(data);
+  const thirdOrder = myDmuP3TargetThirdPriority(data);
+  const desired = [];
+  myDmuSortTargetEntries(state.first, firstOrder)
+    .forEach((entry, index) => desired.push({ id: entry.id, marker: ['attack1', 'attack2', 'attack3'][index] }));
+  myDmuSortTargetEntries(state.second, secondOrder)
+    .forEach((entry, index) => desired.push({ id: entry.id, marker: ['bind1', 'bind2', 'bind3'][index] }));
+  myDmuSortTargetEntries(state.third, thirdOrder)
+    .forEach((entry, index) => desired.push({ id: entry.id, marker: ['stop1', 'stop2'][index] }));
+
+  return myDmuAfterOutput(data, myDmuMarkQueue(data, desired, '绝妖星 P3 一二三目标', 'MyDMU_P3TargetMarkV3'), () => {
+    state.marked = true;
+    return true;
+  });
+};
+
+const myDmuP3BomberRoleText = (data, matches) => {
+  if (!myDmuPhaseActionCalloutEnabled(data, 'p3'))
+    return undefined;
+  const targetRole = data.party?.nameToRole_?.[matches.target];
+  if (!['tank', 'healer', 'dps'].includes(targetRole) || !['tank', 'healer', 'dps'].includes(data.role))
+    return undefined;
+  return myDmuCacheSpeech(data, 'p3Bombardment',
+    (targetRole === 'dps') === (data.role === 'dps') ? '场中分摊' : '外面踩塔');
+};
+
+const myDmuP3ImpersonationText = (data, matches) => {
+  if (!myDmuPhaseActionCalloutEnabled(data, 'p3') || !['tank', 'healer', 'dps'].includes(data.role))
+    return undefined;
+  const heading = myDmuNumber(matches.heading);
+  if (heading === undefined)
+    return undefined;
+  const facing = (Math.round(4 - 4 * heading / Math.PI) % 8 + 8) % 8;
+  const dir = (facing + (data.role === 'dps' ? 0 : 4)) % 8;
+  const direction = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'][dir];
+  return myDmuCacheSpeech(data, 'p3ImpersonationRole', `${data.role === 'dps' ? 'DPS' : 'TN'}去${direction}`);
+};
+
+const myDmuP3MahjongFallbackTimelineTrigger = {
+  id: '绝妖星 P3 麻将兜底标点',
+  regex: /^(?:Ultima Blaster|究极冲击波) 1$/,
+  beforeSeconds: 0,
+  suppressSeconds: 30,
+  run: (data) => {
+    if ((data.myDmuP3Mahjong?.lines?.length ?? 0) < 2)
+      data.myDmuP3Mahjong.allowDirectFallback = true;
+    myDmuApplyP3MahjongMarkers(data);
+  },
+};
+
+const myDmuP3Triggers = [
+  {
+    id: '绝妖星 P3 水火Debuff',
+    type: 'GainsEffect',
+    netRegex: { effectId: ['640', '641'], capture: true },
+    condition: (data, matches) =>
+      data.myDmuPhase === 'p3' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3DebuffCallout', true) &&
+      matches.target === data.me && myDmuNumber(matches.duration) > 0.5,
+    delaySeconds: 0.5,
+    durationSeconds: (_data, matches) => myDmuNumber(matches.duration) - 0.5,
+    countdownSeconds: (_data, matches) => myDmuNumber(matches.duration) - 0.5,
+    suppressSeconds: 1,
+    infoText: (data, matches) => data.myDmuPhase === 'p3' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3DebuffCallout', true)
+      ? myDmuCacheSpeech(data, `p3Debuff${matches.effectId}`, myDmuP3ElementDebuffText(matches)) : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data, matches) => myDmuSpeakCached(data, `p3Debuff${matches.effectId}`),
+  },
+  {
+    id: '绝妖星 P3 风Debuff',
+    type: 'GainsEffect',
+    netRegex: { effectId: ['642', '643'], capture: true },
+    condition: (data, matches) =>
+      data.myDmuPhase === 'p3' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3DebuffCallout', true) &&
+      matches.target === data.me && myDmuNumber(matches.duration) > 0,
+    delaySeconds: (_data, matches) => Math.max(myDmuNumber(matches.duration) - 10, 0),
+    durationSeconds: (_data, matches) => Math.min(myDmuNumber(matches.duration), 10),
+    countdownSeconds: (_data, matches) => Math.min(myDmuNumber(matches.duration), 10),
+    suppressSeconds: 1,
+    infoText: (data, matches) => data.myDmuPhase === 'p3' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3DebuffCallout', true)
+      ? myDmuCacheSpeech(data, `p3Debuff${matches.effectId}`, myDmuP3ElementDebuffText(matches)) : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data, matches) => myDmuSpeakCached(data, `p3Debuff${matches.effectId}`),
+  },
+  {
+    id: '绝妖星 P3 防火墙',
+    type: 'StartsUsing',
+    netRegex: { id: ['C2E2', 'C2E3'], capture: false },
+    condition: (data) =>
+      data.myDmuPhase === 'p3' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
+    delaySeconds: 0.5,
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    infoText: (data) => data.myDmuP3FirewallTargetKind === undefined ?
+      myDmuCacheSpeech(data, 'p3Firewall', '获取防火墙') :
+      undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3Firewall'),
+  },
+  {
+    id: '绝妖星 P3 防火墙目标',
+    type: 'GainsEffect',
+    netRegex: { effectId: Object.keys(myDmuP3FirewallEffects), capture: true },
+    condition: (data, matches) =>
+      data.myDmuPhase === 'p3' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true) &&
+      matches.target === data.me,
+    preRun: (data, matches) => {
+      data.myDmuP3FirewallTargetKind = myDmuP3FirewallInfo(matches.effectId)?.targetKind;
+    },
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    infoText: (data, matches) => myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true)
+      ? myDmuCacheSpeech(data, 'p3FirewallTarget', myDmuP3FirewallInfo(matches.effectId)?.text)
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3FirewallTarget'),
+  },
+  {
+    id: '绝妖星 P3 防火墙移除',
+    type: 'LosesEffect',
+    netRegex: { effectId: Object.keys(myDmuP3FirewallEffects), capture: true },
+    condition: (data, matches) => data.myDmuPhase === 'p3' && matches.target === data.me,
+    run: (data) => data.myDmuP3FirewallTargetKind = undefined,
+  },
+  {
+    id: '绝妖星 P3 防火墙打错目标',
+    type: 'Ability',
+    netRegex: {
+      target: ['艾克斯迪司', '新生艾克斯迪司', '卡奥斯', 'Exdeath', 'Neo Exdeath', 'Chaos'],
+      capture: true,
+    },
+    condition: (data, matches) =>
+      data.myDmuPhase === 'p3' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true) &&
+      myDmuP3FirewallWrongTargetText(data, matches) !== undefined,
+    promise: async (data) => myDmuUpdateSelectedTargetId(data),
+    durationSeconds: 3,
+    alarmText: (data, matches) =>
+      myDmuCacheSpeech(data, 'p3FirewallWrongTarget', myDmuP3FirewallSelectedWrongTargetText(data, matches)),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3FirewallWrongTarget'),
+  },
+  {
+    id: '绝妖星 P3 深层痛楚',
+    type: 'StartsUsing',
+    netRegex: { id: 'BAF2', capture: false },
+    condition: (data) =>
+      data.myDmuPhase === 'p3' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
+    durationSeconds: 5,
+    infoText: (data) => myDmuCacheSpeech(data, 'p3BowelsOfAgony', '大AOE'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3BowelsOfAgony'),
+  },
+  {
+    id: '绝妖星 P3 经纬度聚爆',
+    type: 'StartsUsing',
+    netRegex: { id: ['BAFD', 'BAFE'], capture: true },
+    condition: (data) =>
+      data.myDmuPhase === 'p3' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    alertText: (data, matches) => myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true)
+      ? myDmuCacheSpeech(
+        data,
+        'p3LatitudeLongitude',
+        matches.id.toUpperCase() === 'BAFE' ? '先去前后' : '先去左右',
+      )
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3LatitudeLongitude'),
+  },
+  {
+    id: '绝妖星 P3 经纬度聚爆穿',
+    type: 'StartsUsing',
+    netRegex: { id: ['BAFD', 'BAFE'], capture: false },
+    condition: (data) =>
+      data.myDmuPhase === 'p3' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
+    delaySeconds: 5.3,
+    durationSeconds: 3,
+    suppressSeconds: 1,
+    alertText: (data) => myDmuPhaseActionCalloutEnabled(data, 'p3')
+      ? myDmuCacheSpeech(data, 'p3LatitudeLongitudeCross', '穿') : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3LatitudeLongitudeCross'),
+  },
+  {
+    id: '绝妖星 P3 响亮亮耳光',
+    type: 'StartsUsing',
+    netRegex: { id: ['BAE6', 'BAE7'], capture: true },
+    condition: (data) =>
+      data.myDmuPhase === 'p3' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    alertText: (data, matches) => myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true)
+      ? myDmuCacheSpeech(
+        data,
+        'p3LoudSlap',
+        matches.id.toUpperCase() === 'BAE6' ? '右侧分摊' : '左侧职能分散',
+      )
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3LoudSlap'),
+  },
+  {
+    id: '绝妖星 P3 暴雷死刑',
+    type: 'StartsUsing',
+    netRegex: { id: 'BB09', capture: true },
+    condition: (data) =>
+      data.myDmuPhase === 'p3' &&
+      data.role === 'tank' && myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
+    durationSeconds: 4,
+    suppressSeconds: 1,
+    alertText: (data) => data.role === 'tank' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true)
+      ? myDmuCacheSpeech(data, 'p3ThunderTankbuster', '死刑')
+      : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3ThunderTankbuster'),
+  },
+  {
+    id: '绝妖星 P3 地震血量归一',
+    type: 'StartsUsing',
+    netRegex: { id: 'C572', capture: false },
+    condition: (data) =>
+      data.myDmuPhase === 'p3' &&
+      myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
+    durationSeconds: 4,
+    suppressSeconds: 1,
+    alertText: (data) => myDmuCacheSpeech(data, 'p3EarthquakeHpOne', '血量归一'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3EarthquakeHpOne'),
+  },
+  {
+    id: '绝妖星 P3 混沌之泥土治疗',
+    type: 'GainsEffect',
+    netRegex: { effectId: '644', capture: true },
+    condition: (data) => data.myDmuPhase === 'p3',
+    preRun: (data, matches) => {
+      const now = myDmuEventMilliseconds(matches);
+      if (data.myDmuP3Mud === undefined || now - data.myDmuP3Mud.at > 2000)
+        data.myDmuP3Mud = { at: now, targets: [], shown: false };
+      const targets = data.myDmuP3Mud.targets;
+      if (myDmuPartyNames(data).includes(matches.target) && !targets.some((target) => target.id === matches.targetId))
+        targets.push({ id: matches.targetId, name: matches.target });
+    },
+    delaySeconds: 0.3,
+    durationSeconds: 7,
+    alertText: (data) => {
+      const state = data.myDmuP3Mud;
+      if (!myDmuPhaseActionCalloutEnabled(data, 'p3') || data.role !== 'healer' ||
+          state?.targets.length !== 2 || state.shown)
+        return undefined;
+      state.shown = true;
+      return myDmuCacheSpeech(data, 'p3MudHeal', `奶满：${state.targets.map((target) => data.ShortName?.(target.name) ?? target.name).join('、')}`);
+    },
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3MudHeal'),
+  },
+  ...[
+    ['暴雷钢铁', ['BB12'], '远离艾克斯迪司'],
+    ['白洞满血', ['BD66'], '满血检测'],
+    ['本色出演两侧', ['BAEC', 'BAED'], '去两侧'],
+    ['诅咒赦令', ['BB01'], '去背后'],
+    ['顶起移动', ['BB05'], '去外面，保持移动'],
+  ].map(([name, ids, text]) => ({
+    id: `绝妖星 P3 ${name}`,
+    type: 'StartsUsing',
+    netRegex: { id: ids, capture: true },
+    condition: (data) => myDmuPhaseActionCalloutEnabled(data, 'p3'),
+    durationSeconds: (_data, matches) => myDmuNumber(matches.castTime) ?? 5,
+    countdownSeconds: (_data, matches) => myDmuNumber(matches.castTime),
+    suppressSeconds: 1,
+    alertText: (data) => myDmuPhaseActionCalloutEnabled(data, 'p3')
+      ? myDmuCacheSpeech(data, `p3${name}`, text) : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, `p3${name}`),
+  })),
+  {
+    id: '绝妖星 P3 本色出演职能方向',
+    type: 'StartsUsing',
+    netRegex: { id: 'BAED', capture: true },
+    condition: (data) => myDmuPhaseActionCalloutEnabled(data, 'p3'),
+    delaySeconds: 5,
+    durationSeconds: 10,
+    alertText: myDmuP3ImpersonationText,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3ImpersonationRole'),
+  },
+  {
+    id: '绝妖星 P3 轰击分摊踩塔',
+    type: 'HeadMarker',
+    netRegex: { id: '00A1', capture: true },
+    condition: (data) => myDmuPhaseActionCalloutEnabled(data, 'p3'),
+    durationSeconds: 5.5,
+    suppressSeconds: 1,
+    infoText: myDmuP3BomberRoleText,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3Bombardment'),
+  },
+  {
+    id: '绝妖星 P3 简易打铁警察',
+    type: 'Ability',
+    netRegex: { targetId: '4.{7}', capture: true },
+    condition: (data, matches) => {
+      if (data.myDmuPhase !== 'p3' || !myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true))
+        return false;
+      if (matches.targetIndex !== undefined && matches.targetIndex !== '0')
+        return false;
+      if (Number.parseInt(matches.damage ?? '0', 16) !== 0)
+        return false;
+      const flags = Number.parseInt(matches.flags ?? '0', 16);
+      if (!Number.isFinite(flags) || (flags & 0xFF) !== 7)
+        return false;
+      if (matches.source === data.me)
+        return true;
+      return myDmuPartyNames(data).includes(matches.source);
+    },
+    durationSeconds: 3,
+    promise: async (data, matches) => {
+      if (matches.source === data.me)
+        await myDmuUpdateSelectedTargetId(data);
+    },
+    infoText: (data, matches) => {
+      const role = myDmuGetRpByName(data, matches.source) ?? matches.source;
+      const ability = matches.ability ?? matches.id ?? '技能';
+      if (matches.source === data.me)
+        return myDmuCacheSpeech(
+          data,
+          'p3Blacksmith',
+          myDmuP3SelectedTargetHitText(data, matches, `打铁成功：${ability}`),
+        );
+      myDmuActLog('P3 打铁警察', {
+        role,
+        source: matches.source,
+        ability,
+        self: matches.source === data.me,
+      });
+      return undefined;
+    },
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3Blacksmith'),
+  },
+  {
+    id: '绝妖星 P3 麻将头标',
+    type: 'HeadMarker',
+    netRegex: { id: Object.keys(myDmuP3MahjongHeadmarkers), capture: true },
+    condition: (data) => data.myDmuPhase === 'p3',
+    durationSeconds: 8,
+    preRun: (data, matches) => {
+      const mahjong = myDmuP3MahjongHeadmarkers[myDmuNormalizeHeadmarkerId(matches.id)];
+      if (mahjong === undefined)
+        return;
+      const targetId = myDmuNormalizeActorId(matches.targetId);
+      if (!/^1[0-9A-F]{7}$/u.test(targetId ?? ''))
+        return;
+      data.myDmuP3Mahjong.markers[targetId] = {
+        id: targetId,
+        name: matches.target,
+        mahjong: mahjong,
+      };
+      myDmuApplyP3MahjongMarkers(data);
+    },
+    infoText: (data, matches) => matches.target === data.me ? myDmuCacheP3MahjongCallout(data) : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data, matches) => {
+      if (matches.target === data.me)
+        myDmuSpeakCached(data, 'p3MahjongDirection');
+    },
+  },
+  {
+    id: '绝妖星 P3 麻将究极冲击波方向',
+    type: 'Ability',
+    netRegex: { id: ['BAE3', 'BAE4'], capture: true },
+    condition: (data) => data.myDmuPhase === 'p3' && data.myDmuP3Mahjong.lines.length < 2,
+    preRun: (data, matches) => {
+      myDmuRecordP3MahjongLine(data, matches);
+      myDmuApplyP3MahjongMarkers(data);
+    },
+    durationSeconds: 8,
+    infoText: (data) => myDmuCacheP3MahjongCallout(data),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p3MahjongDirection'),
+  },
+  {
+    id: '绝妖星 P3 麻将结束清除标点',
+    type: 'Ability',
+    netRegex: { id: 'BAE4', capture: true },
+    condition: (data) => data.myDmuPhase === 'p3',
+    run: (data, matches) => {
+      const targetId = myDmuNormalizeActorId(matches.targetId);
+      if (/^1[0-9A-F]{7}$/u.test(targetId ?? ''))
+        data.myDmuP3Mahjong.resolvedTargetIds[targetId] = true;
+      data.myDmuP3Mahjong.resolveCount ??= 0;
+      data.myDmuP3Mahjong.resolveCount++;
+      if (data.myDmuP3Mahjong.resolveCount >= 8) {
+        if (data.myDmuP3Mahjong.marked)
+          myDmuScheduleClearMarks(data, 'p3Mahjong', 0.5, (data) => data.myDmuP3Mahjong.resolveCount >= 8);
+      }
+    },
+  },
+  {
+    id: '绝妖星 P3 一二三目标',
+    type: 'GainsEffect',
+    netRegex: { effectId: Object.keys(myDmuP3TargetBuffs), capture: true },
+    preRun: (data, matches) => {
+      const effectId = matches.effectId.toUpperCase();
+      const kind = myDmuP3TargetBuffs[effectId];
+      if (kind === undefined)
+        return;
+      const bucket = data.myDmuP3Targets[kind];
+      if (bucket.some((entry) => entry.id === matches.targetId))
+        return;
+      bucket.push({
+        id: matches.targetId,
+        name: matches.target,
+        role: myDmuGetRpByName(data, matches.target),
+      });
+      myDmuTryApplyP3TargetMarkers(data);
+    },
+  },
+  {
+    id: '绝妖星 P3 一二三目标清除标点',
+    type: 'LosesEffect',
+    netRegex: { effectId: Object.keys(myDmuP3TargetBuffs), capture: true },
+    condition: (data) => data.myDmuPhase === 'p3',
+    run: (data, matches) => {
+      const kind = myDmuP3TargetBuffs[matches.effectId.toUpperCase()];
+      if (kind === undefined)
+        return;
+      data.myDmuP3Targets[kind] = data.myDmuP3Targets[kind].filter((entry) => entry.id !== matches.targetId);
+      const remaining = data.myDmuP3Targets.first.length + data.myDmuP3Targets.second.length +
+        data.myDmuP3Targets.third.length;
+      if (remaining === 0 && data.myDmuP3Targets.marked)
+        myDmuScheduleClearMarks(data, 'p3Targets', 0.5, (data) =>
+          data.myDmuP3Targets.first.length + data.myDmuP3Targets.second.length +
+            data.myDmuP3Targets.third.length === 0 && data.myDmuP3Targets.marked);
+    },
+  },
+];
+
+// P4 真假判定、Buff 和魔法储放
+
+const myDmuP4TruthHeadmarkers = {
+  '045F': { target: 'chaos', value: false },
+  '0460': { target: 'chaos', value: true },
+  '0461': { target: 'ex', value: false },
+  '0462': { target: 'ex', value: true },
+};
+const myDmuP4TruthStatuses = Object.fromEntries(
+  Object.entries(myDmuP4TruthHeadmarkers).map(([id, value]) => [`${id}0808`, value]),
+);
+const myDmuP4TruthActorControlEffectIds = ['808', '0808'];
+const myDmuP4TruthActorControlMarkers = [...new Set(
+  Object.keys(myDmuP4TruthHeadmarkers).flatMap((id) => [id, id.replace(/^0+/u, '')]),
+)];
+const myDmuP4ElementBuffs = ['15A8', '15A9'];
+const myDmuP4PetrifyBuff = '15A7';
+const myDmuP4AccelerationBuff = '15AA';
+const myDmuP4ChaosBuffs = ['15AB', '15AC'];
+const myDmuP4MandarinDuckColorBuffs = ['1317', '1318', '15A5', '15A6'];
+const myDmuP4MandarinDuckFateBuffs = ['1558', '1C6', '566'];
+const myDmuP4MandarinDuckBuffs = [
+  ...myDmuP4MandarinDuckColorBuffs,
+  ...myDmuP4MandarinDuckFateBuffs,
+];
+const myDmuP4WhiteAntilightId = 'C394';
+const myDmuP4BlackAntilightId = 'C395';
+const myDmuP4PotCenterId = 'C396';
+const myDmuP4PotCastIds = [
+  myDmuP4WhiteAntilightId,
+  myDmuP4BlackAntilightId,
+  myDmuP4PotCenterId,
+];
+const myDmuP4PotLeftMarkers = [
+  'attack1', 'attack2', 'attack3', 'attack4',
+  'attack5', 'attack6', 'attack7', 'attack8',
+];
+const myDmuP4PotRightMarkers = [
+  'bind1', 'bind2', 'bind3',
+  'stop1', 'stop2',
+  'circle', 'triangle', 'cross',
+];
+const myDmuP4PotDefaultCastMs = 5200;
+const myDmuP4PotPreResolveLeadMs = 1000;
+const myDmuP4PotResolveFallbackExtraMs = 1500;
+const myDmuP4PotRestoreMinRemainMs = 1200;
+const myDmuP4FloodIds = ['C3A1', 'C3A2', 'C392', 'C393'];
+const myDmuP4PersonalActionBuffs = [
+  ...myDmuP4ElementBuffs,
+  myDmuP4PetrifyBuff,
+  myDmuP4AccelerationBuff,
+  ...myDmuP4ChaosBuffs,
+];
+const myDmuP4MagicStorageStartId = 'BAA4';
+const myDmuP4MagicReleaseId = 'BAA5';
+
+const myDmuP4ThunderSpellIds = ['BA9F', 'BAA1'];
+const myDmuP4IceSpellIds = ['BA98', 'BA9E'];
+const myDmuP4MagicReleaseHeadmarkers = {
+  '02A3': { element: 'ice', invert: true, label: '冰问号' },
+  '02A4': { element: 'ice', invert: false, label: '冰无问号' },
+  '02A5': { element: 'thunder', invert: true, label: '雷问号' },
+  '02A6': { element: 'thunder', invert: false, label: '雷无问号' },
+};
+
+const myDmuNewP4MagicStorage = (previous, keepCount = false) => ({
+  active: false,
+  storeCount: keepCount ? previous?.storeCount ?? 0 : 0,
+  labels: { thunder: [], ice: [] },
+  baseLabels: {},
+  release: { seen: {}, mods: {}, markers: [] },
+  seen: {},
+  expireAt: 0,
+});
+const myDmuP4TrackedBuffs = [
+  ...myDmuP4ElementBuffs,
+  myDmuP4PetrifyBuff,
+  myDmuP4AccelerationBuff,
+  ...myDmuP4ChaosBuffs,
+];
+
+const myDmuNewP4MandarinDuck = () => ({
+  players: {},
+  colorPos: {},
+  c396Pos: undefined,
+  bossPos: undefined,
+  baseColorSide: {},
+  effectiveColorSide: {},
+  castTimeMs: undefined,
+  castStartedAt: undefined,
+  castWallAt: undefined,
+  castSeen: false,
+  seenAntilight: false,
+  truePurpleLeft: undefined,
+  ownPurple: undefined,
+  ownDeathBeyond: undefined,
+  goTruePurple: undefined,
+  plan: undefined,
+  marked: false,
+  preClearFired: false,
+  finished: false,
+  cleared: false,
+  resolved: false,
+  potDisabled: false,
+  shortSuspended: false,
+  lostFateActors: [],
+});
+
+const myDmuP4EnsureMandarinDuck = (data) => {
+  data.myDmuP4 ??= {};
+  const st = data.myDmuP4.mandarinDuck ??= myDmuNewP4MandarinDuck();
+  st.players ??= {};
+  st.colorPos ??= {};
+  st.baseColorSide ??= {};
+  st.effectiveColorSide ??= {};
+  st.lostFateActors ??= [];
+  return st;
+};
+
+const myDmuCancelP4Timer = (data, key) => {
+  myDmuCancelOwnedTask(data, `p4:timer:${key}`);
+  if (data.myDmuP4?.markTimers !== undefined)
+    delete data.myDmuP4.markTimers[key];
+};
+
+function myDmuCancelP4PotTimers(data) {
+  myDmuCancelOwnedTask(data, 'retry:p4-pot-mark');
+  myDmuCancelP4Timer(data, 'pot-pre-clear');
+  myDmuCancelP4Timer(data, 'pot-resolve-fallback');
+}
+
+const myDmuCancelP4Timers = (data) => {
+  myDmuCancelOwnedTask(data, 'retry:p4-pot-mark');
+  for (const key of Object.keys(data.myDmuP4?.markTimers ?? {}))
+    myDmuCancelOwnedTask(data, `p4:timer:${key}`);
+  if (data.myDmuP4 !== undefined)
+    data.myDmuP4.markTimers = {};
+};
+
+const myDmuResetP4 = (data) => {
+  myDmuCancelP4Timers(data);
+  data.myDmuP4 = {
+    truth: { ex: undefined, chaos: undefined },
+    truthAt: { ex: undefined, chaos: undefined },
+    truthEvents: { ex: [], chaos: [] },
+    buffs: {},
+    buffRecords: [],
+    buffChatSent: {},
+    buffSerial: 0,
+    elementMarked: {},
+    elementCleared: {},
+    petrifyMarked: {},
+    petrifyCleared: {},
+    markAssignments: {},
+    markActorKinds: {},
+    markActorMarkers: {},
+    markAppliedAt: {},
+    markTimers: {},
+    mandarinDuck: myDmuNewP4MandarinDuck(),
+    lateSpell: {},
+    magicStorage: myDmuNewP4MagicStorage(),
+    flutteringUltimateCount: 0,
+  };
+};
+
 const myDmuP4TruthFromStatus = (matches) => {
   for (const field of ['data0', 'data3']) {
     const status = matches[field]?.toString().toUpperCase();
@@ -2884,9 +3819,6 @@ const myDmuP4TruthFromStatus = (matches) => {
   }
   return undefined;
 };
-
-const myDmuSortTargetEntries = (entries, order) =>
-  entries.sort((a, b) => myDmuRolePriority(a.role, order) - myDmuRolePriority(b.role, order));
 
 const myDmuP4TruthFor = (data, buffId, firstSeenAt) => {
   const source = myDmuP4TruthSource(buffId);
@@ -2947,32 +3879,6 @@ const myDmuP4RefreshRecordTruth = (data, rec) => {
   return true;
 };
 
-const myDmuTryApplyP3TargetMarkers = (data) => {
-  if (!myDmuMarkEnabled(data, 'MyDMU_P3TargetMarkV3'))
-    return false;
-  const state = data.myDmuP3Targets;
-  if (state.marked)
-    return true;
-  if (state.first.length !== 3 || state.second.length !== 3 || state.third.length !== 2)
-    return false;
-
-  const firstOrder = myDmuP3TargetFirstPriority(data);
-  const secondOrder = myDmuP3TargetSecondPriority(data);
-  const thirdOrder = myDmuP3TargetThirdPriority(data);
-  const desired = [];
-  myDmuSortTargetEntries(state.first, firstOrder)
-    .forEach((entry, index) => desired.push({ id: entry.id, marker: ['attack1', 'attack2', 'attack3'][index] }));
-  myDmuSortTargetEntries(state.second, secondOrder)
-    .forEach((entry, index) => desired.push({ id: entry.id, marker: ['bind1', 'bind2', 'bind3'][index] }));
-  myDmuSortTargetEntries(state.third, thirdOrder)
-    .forEach((entry, index) => desired.push({ id: entry.id, marker: ['stop1', 'stop2'][index] }));
-
-  return myDmuAfterOutput(data, myDmuMarkQueue(data, desired, '绝妖星 P3 一二三目标', 'MyDMU_P3TargetMarkV3'), () => {
-    state.marked = true;
-    return true;
-  });
-};
-
 const myDmuP4RecordTruth = (data, target, value, matches, source = 'fallback') => {
   const now = myDmuEventMilliseconds(matches);
   data.myDmuP4.truthEvents[target] ??= [];
@@ -2991,12 +3897,26 @@ const myDmuP4RecordTruth = (data, target, value, matches, source = 'fallback') =
     if (myDmuP4TruthSource(rec.buffId) === target)
       myDmuP4RefreshRecordTruth(data, rec);
   }
+  if (target === 'ex') {
+    const players = data.myDmuP4.mandarinDuck?.players ?? {};
+    for (const player of Object.values(players)) {
+      for (const rec of Object.values(player?.colorBuffs ?? {}))
+        myDmuP4RefreshRecordTruth(data, rec);
+      for (const rec of Object.values(player?.fateBuffs ?? {}))
+        myDmuP4RefreshRecordTruth(data, rec);
+    }
+    if (data.myDmuPhase === 'p4' && myDmuMarkConfigured(data, myDmuP4PotOwnerKey) &&
+        data.myDmuP4.mandarinDuck?.castSeen === true) {
+      myDmuRetryAction(data, 'p4-pot-mark', () =>
+        myDmuApplyP4PotMarks(data, 'truth'), 12, 250);
+    }
+  }
 };
 
 const myDmuP4TruthSource = (buffId) => {
   if (buffId === '15AB' || buffId === '15AC')
     return 'chaos';
-  if (['15A7', '15A8', '15A9', '15AA', '1C6', '566', '1558'].includes(buffId))
+  if (['15A7', '15A8', '15A9', '15AA', '1C6', '566', '1558', '1317', '1318', '15A5', '15A6'].includes(buffId))
     return 'ex';
   return undefined;
 };
@@ -3256,62 +4176,8 @@ const myDmuP4ChaosInstantText = (data, matches, wanted, text) => {
   return myDmuCacheSpeech(data, 'p4ChaosInstant', text);
 };
 
-const myDmuRecordVisibleSpell = (state, matches) => {
-  const info = myDmuP4MagicStorageLabels[matches.id];
-  if (info === undefined)
-    return;
-  const spells = state.visibleSpells ??= {};
-  const at = myDmuEventMilliseconds(matches);
-  const old = spells[info.element];
-  if (old === undefined || at - old.at > 1000)
-    spells[info.element] = { at, label: info.label };
-  else if (old.label !== info.label)
-    old.label = undefined;
-};
-
-const myDmuVisibleSpell = (state, matches, element) => {
-  const spell = state?.visibleSpells?.[element];
-  return spell !== undefined && Math.abs(spell.at - myDmuEventMilliseconds(matches)) <= 1000
-    ? spell.label : undefined;
-};
-
 const myDmuP4RecordVisibleSpell = (data, matches) => myDmuRecordVisibleSpell(data.myDmuP4, matches);
 const myDmuP4VisibleSpell = (data, matches, element) => myDmuVisibleSpell(data.myDmuP4, matches, element);
-
-const myDmuP1IceThunderText = (data, matches) => {
-  if (!myDmuP1CalloutEnabled(data))
-    return undefined;
-  const ice = myDmuVisibleSpell(data.myDmuP1Magic, matches, 'ice');
-  const thunder = myDmuVisibleSpell(data.myDmuP1Magic, matches, 'thunder');
-  if (ice === undefined)
-    return undefined;
-  const text = thunder === undefined
-    ? (ice === '假冰' ? '吃扇形' : '躲扇形')
-    : myDmuP4MagicEatText(thunder, ice);
-  return myDmuCacheSpeech(data, 'p1IceThunder', text);
-};
-
-const myDmuP3BomberRoleText = (data, matches) => {
-  if (!myDmuPhaseActionCalloutEnabled(data, 'p3'))
-    return undefined;
-  const targetRole = data.party?.nameToRole_?.[matches.target];
-  if (!['tank', 'healer', 'dps'].includes(targetRole) || !['tank', 'healer', 'dps'].includes(data.role))
-    return undefined;
-  return myDmuCacheSpeech(data, 'p3Bombardment',
-    (targetRole === 'dps') === (data.role === 'dps') ? '场中分摊' : '外面踩塔');
-};
-
-const myDmuP3ImpersonationText = (data, matches) => {
-  if (!myDmuPhaseActionCalloutEnabled(data, 'p3') || !['tank', 'healer', 'dps'].includes(data.role))
-    return undefined;
-  const heading = myDmuNumber(matches.heading);
-  if (heading === undefined)
-    return undefined;
-  const facing = (Math.round(4 - 4 * heading / Math.PI) % 8 + 8) % 8;
-  const dir = (facing + (data.role === 'dps' ? 0 : 4)) % 8;
-  const direction = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'][dir];
-  return myDmuCacheSpeech(data, 'p3ImpersonationRole', `${data.role === 'dps' ? 'DPS' : 'TN'}去${direction}`);
-};
 
 const myDmuP4MagicCallout = (data, matches, kind) => {
   if (!myDmuP4CalloutCurrent(data, matches))
@@ -3320,7 +4186,7 @@ const myDmuP4MagicCallout = (data, matches, kind) => {
   const ice = myDmuP4VisibleSpell(data, matches, 'ice');
   let text;
   if (kind === 'both' && thunder !== undefined && ice !== undefined)
-    text = myDmuP4MagicEatText(thunder, ice);
+    text = myDmuIceThunderEatText(thunder, ice);
   if (kind === 'thunder' && thunder !== undefined)
     text = thunder === '假雷' ? '吃直条' : '不吃直条';
   if (kind === 'ice' && ice !== undefined)
@@ -3615,48 +4481,435 @@ const myDmuP4ChaosActionForLength = (data, length) => {
   return undefined;
 };
 
-const myDmuProjectDistance = (x, y, heading, centerX = 100, centerY = 100) =>
-  (x - centerX) * Math.cos(heading) + (y - centerY) * Math.sin(heading);
+const myDmuP4OppositeColor = (color) => color === 'alive' ? 'death' : color === 'death' ? 'alive' : undefined;
 
-const myDmuRecordP4MandarinDuckBuff = (data, matches) => {
-  if (data.myDmuPhase !== 'p4' || matches.target !== data.me)
-    return;
-  const effectId = matches.effectId?.toUpperCase();
-  const st = data.myDmuP4.mandarinDuck ??= {};
-  if (['1317', '15A5'].includes(effectId) && st.ownPurple === undefined)
-    st.ownPurple = true;
-  if (['1318', '15A6'].includes(effectId) && st.ownPurple === undefined)
-    st.ownPurple = false;
-  if (myDmuP4MandarinDuckFateBuffs.includes(effectId) && st.ownDeathBeyond === undefined)
-    st.ownDeathBeyond = effectId !== '1C6';
-  if (st.ownPurple !== undefined && st.ownDeathBeyond !== undefined)
-    st.goTruePurple = st.ownPurple === st.ownDeathBeyond;
+const myDmuP4IsFakeCenterPos = (x, y) => Math.abs(x - 100) < 0.05 && Math.abs(y - 100) < 0.05;
+
+const myDmuP4PotSideFromPos = (pos, bossPos) => {
+  if (pos === undefined || bossPos === undefined)
+    return undefined;
+  const viewX = bossPos.x - 100;
+  const viewY = bossPos.y - 100;
+  const relX = pos.x - bossPos.x;
+  const relY = pos.y - bossPos.y;
+  const cross = viewX * relY - viewY * relX;
+  if (!Number.isFinite(cross) || Math.abs(cross) < 0.01)
+    return undefined;
+  return cross < 0 ? 'left' : 'right';
 };
 
-const myDmuRecordP4MandarinDuckAntilight = (data, matches) => {
+const myDmuP4PotUpdateColorSides = (data) => {
+  const st = myDmuP4EnsureMandarinDuck(data);
+  let bossPos = st.c396Pos;
+  if (bossPos === undefined && st.colorPos.alive !== undefined && st.colorPos.death !== undefined) {
+    const midX = (st.colorPos.alive.x + st.colorPos.death.x) / 2;
+    const midY = (st.colorPos.alive.y + st.colorPos.death.y) / 2;
+    if (!myDmuP4IsFakeCenterPos(midX, midY))
+      bossPos = { x: midX, y: midY };
+  }
+  st.bossPos = bossPos;
+  const aliveSide = myDmuP4PotSideFromPos(st.colorPos.alive, bossPos);
+  const deathSide = myDmuP4PotSideFromPos(st.colorPos.death, bossPos);
+  st.baseColorSide = { alive: aliveSide, death: deathSide };
+  st.effectiveColorSide = { alive: aliveSide, death: deathSide };
+  if (aliveSide !== undefined && (deathSide === undefined || deathSide !== aliveSide))
+    st.truePurpleLeft = aliveSide === 'left';
+  else if (deathSide !== undefined && aliveSide === undefined)
+    st.truePurpleLeft = deathSide === 'right';
+  else
+    st.truePurpleLeft = undefined;
+  return st.effectiveColorSide;
+};
+
+const myDmuP4PotEffectiveColorSideValid = (sideMap) =>
+  (sideMap?.alive === 'left' || sideMap?.alive === 'right') &&
+  (sideMap?.death === 'left' || sideMap?.death === 'right') &&
+  sideMap.alive !== sideMap.death;
+
+const myDmuP4PotBaseColor = (data, player) => {
+  if (player?.colorBuffs === undefined)
+    return { baseColor: undefined, colorBuffId: undefined, colorTruth: undefined };
+  let bestRec;
+  for (const buffId of myDmuP4MandarinDuckColorBuffs) {
+    const rec = player.colorBuffs[buffId];
+    if (rec === undefined)
+      continue;
+    if (bestRec === undefined || rec.firstSeenAt < bestRec.firstSeenAt)
+      bestRec = rec;
+  }
+  if (bestRec === undefined)
+    return { baseColor: undefined, colorBuffId: undefined, colorTruth: undefined };
+  myDmuP4RefreshRecordTruth(data, bestRec);
+  if (typeof bestRec.truth !== 'boolean')
+    return { baseColor: undefined, colorBuffId: bestRec.buffId, colorTruth: undefined };
+  const baseColor = bestRec.truth ? bestRec.rawColor : myDmuP4OppositeColor(bestRec.rawColor);
+  return { baseColor, colorBuffId: bestRec.buffId, colorTruth: bestRec.truth };
+};
+
+const myDmuP4PotSolvePlayer = (data, entry, player, inferMissing454) => {
+  const { baseColor, colorBuffId, colorTruth } = myDmuP4PotBaseColor(data, player);
+  const fateBuffs = player?.fateBuffs ?? {};
+  let isAllagan;
+  let groupBuffId;
+  let groupTruth;
+  let groupSource;
+  if (fateBuffs['1C6'] !== undefined) {
+    myDmuP4RefreshRecordTruth(data, fateBuffs['1C6']);
+    isAllagan = true;
+    groupBuffId = '1C6';
+    groupTruth = fateBuffs['1C6'].truth;
+    groupSource = '1C6';
+  } else if (fateBuffs['566'] !== undefined) {
+    myDmuP4RefreshRecordTruth(data, fateBuffs['566']);
+    isAllagan = false;
+    groupBuffId = '566';
+    groupTruth = fateBuffs['566'].truth;
+    groupSource = '566';
+  } else if (fateBuffs['1558'] !== undefined) {
+    myDmuP4RefreshRecordTruth(data, fateBuffs['1558']);
+    isAllagan = false;
+    groupBuffId = '1558';
+    groupTruth = fateBuffs['1558'].truth;
+    groupSource = '1558';
+  } else if (inferMissing454) {
+    isAllagan = false;
+    groupBuffId = undefined;
+    groupTruth = colorTruth;
+    groupSource = 'missing454';
+  }
+  if (baseColor === undefined || typeof colorTruth !== 'boolean' ||
+      typeof isAllagan !== 'boolean' || typeof groupTruth !== 'boolean')
+    return undefined;
+  const needSame = isAllagan !== groupTruth;
+  const finalColor = needSame ? baseColor : myDmuP4OppositeColor(baseColor);
+  return {
+    id: entry.id,
+    name: entry.name ?? player?.name,
+    role: entry.role,
+    colorBuffId,
+    colorTruth,
+    groupBuffId,
+    groupTruth,
+    groupSource,
+    isAllagan,
+    baseColor,
+    needSame,
+    finalColor,
+  };
+};
+
+const myDmuP4PotSolveOwn = (data) => {
+  const st = myDmuP4EnsureMandarinDuck(data);
+  const players = Object.values(st.players);
+  if (players.length === 0)
+    return undefined;
+  const myId = myDmuNormalizeActorId(data.myId ?? data.myHexId) ??
+    myDmuNormalizeActorId(myDmuFl(data)?.getHexIdByName?.(data, data.me));
+  const ownPlayer = players.find((player) =>
+    (myId !== undefined && player.id === myId) ||
+    (typeof data.me === 'string' && data.me !== '' && player.name === data.me));
+  if (ownPlayer === undefined)
+    return undefined;
+  const allaganCount = players.filter((player) => player.fateBuffs?.['1C6'] !== undefined).length;
+  return myDmuP4PotSolvePlayer(
+    data,
+    { id: ownPlayer.id, name: ownPlayer.name, role: undefined },
+    ownPlayer,
+    allaganCount === 4,
+  );
+};
+
+const myDmuP4PotBuildMarkerPlan = (data) => {
+  const st = myDmuP4EnsureMandarinDuck(data);
+  const effectiveColorSide = myDmuP4PotUpdateColorSides(data);
+  if (!myDmuP4PotEffectiveColorSideValid(effectiveColorSide))
+    return undefined;
+  const entries = myDmuStrictPartyEntries(data, Object.values(st.players));
+  if (entries === undefined)
+    return undefined;
+  let allaganCount = 0;
+  for (const entry of entries) {
+    if (st.players[entry.id]?.fateBuffs?.['1C6'] !== undefined)
+      allaganCount++;
+  }
+  const inferMissing454 = allaganCount === 4;
+  const leftRecords = [];
+  const rightRecords = [];
+  for (const entry of entries) {
+    const solved = myDmuP4PotSolvePlayer(data, entry, st.players[entry.id], inferMissing454);
+    if (solved === undefined)
+      return undefined;
+    const side = effectiveColorSide[solved.finalColor];
+    if (side === 'left')
+      leftRecords.push(solved);
+    else if (side === 'right')
+      rightRecords.push(solved);
+    else
+      return undefined;
+  }
+  if (leftRecords.length + rightRecords.length !== myDmuRoleOrder.length ||
+      leftRecords.length > myDmuP4PotLeftMarkers.length ||
+      rightRecords.length > myDmuP4PotRightMarkers.length)
+    return undefined;
+  const compareRecords = (left, right) =>
+    myDmuRolePriority(left.role) - myDmuRolePriority(right.role) ||
+    (left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
+  leftRecords.sort(compareRecords);
+  rightRecords.sort(compareRecords);
+  const plan = [];
+  leftRecords.forEach((rec, index) => {
+    plan.push({ id: rec.id, role: rec.role, side: 'left', marker: myDmuP4PotLeftMarkers[index] });
+  });
+  rightRecords.forEach((rec, index) => {
+    plan.push({ id: rec.id, role: rec.role, side: 'right', marker: myDmuP4PotRightMarkers[index] });
+  });
+  return plan;
+};
+
+const myDmuP4ShouldDeferShortForPot = (data) => {
+  const st = data.myDmuP4?.mandarinDuck;
+  if (st?.potDisabled === true || !myDmuMarkConfigured(data, myDmuP4PotOwnerKey))
+    return false;
+  return !(st?.resolved === true && st?.cleared === true);
+};
+
+const myDmuClearP4PotMarks = (data, reason, releaseShort = false) => {
+  const st = data.myDmuP4?.mandarinDuck;
+  if (st === undefined)
+    return true;
+  const pending = myDmuTaskLifecycleState(data)?.markOutput?.pending;
+  if (pending !== undefined) {
+    const resume = () => myDmuClearP4PotMarks(data, reason, releaseShort);
+    return myDmuAfterOutput(data, pending, resume, resume);
+  }
+  myDmuCancelOwnedTask(data, 'retry:p4-pot-mark');
+  st.finished = true;
+  const owned = myDmuOwnedMarkItems(data, [myDmuP4PotOwnerKey]);
+  return myDmuAfterOutput(
+    data,
+    owned.length > 0
+      ? myDmuClearOwnedMarks(data, [myDmuP4PotOwnerKey], `绝妖星 P4 鸳鸯锅清标 ${reason}`)
+      : true,
+    () => {
+      st.cleared = true;
+      if (releaseShort || st.resolved === true) {
+        myDmuRetryAction(data, 'p4-mark-timing', () =>
+          myDmuProcessP4MarkTiming(data, `pot-${reason}`), 12, 250);
+      }
+      return true;
+    },
+  );
+};
+
+const myDmuResolveP4Pot = (data, reason) => {
+  const st = myDmuP4EnsureMandarinDuck(data);
+  if (st.resolved === true && st.cleared === true)
+    return true;
+  st.resolved = true;
+  myDmuCancelP4PotTimers(data);
+  return myDmuClearP4PotMarks(data, reason, true);
+};
+
+const myDmuHandleP4PotLoseFateEffect = (data, matches) => {
+  if (data.myDmuPhase !== 'p4')
+    return false;
+  const st = myDmuP4EnsureMandarinDuck(data);
+  if (st.castSeen !== true || st.resolved === true)
+    return false;
+  const actorId = myDmuNormalizeActorId(matches.targetId) ?? matches.target;
+  if (actorId !== undefined && !st.lostFateActors.includes(actorId))
+    st.lostFateActors.push(actorId);
+  const castTimeMs = st.castTimeMs ?? myDmuP4PotDefaultCastMs;
+  const leadMs = Math.max(500, castTimeMs - myDmuP4PotPreResolveLeadMs);
+  const eventAt = myDmuEventMilliseconds(matches);
+  const pastPreClearWindow =
+    (typeof st.castStartedAt === 'number' && eventAt - st.castStartedAt >= leadMs) ||
+    (typeof st.castWallAt === 'number' && Date.now() - st.castWallAt >= leadMs);
+  if (st.cleared === true || st.preClearFired === true || pastPreClearWindow || st.lostFateActors.length >= 4)
+    return myDmuResolveP4Pot(data, 'lose-fate-effect');
+  return false;
+};
+
+function myDmuApplyP4PotMarks(data, source = 'pot') {
+  if (data.myDmuPhase !== 'p4' || !myDmuMarkConfigured(data, myDmuP4PotOwnerKey))
+    return true;
+  const st = myDmuP4EnsureMandarinDuck(data);
+  if (st.resolved === true || st.preClearFired === true || st.finished === true || st.marked === true)
+    return true;
+  const pending = myDmuTaskLifecycleState(data)?.markOutput?.pending;
+  if (pending !== undefined) {
+    const resume = () => myDmuApplyP4PotMarks(data, source);
+    return myDmuAfterOutput(data, pending, resume, resume);
+  }
+  if (!myDmuMarkEnabled(data, myDmuP4PotOwnerKey))
+    return false;
+  st.plan ??= myDmuP4PotBuildMarkerPlan(data);
+  if (st.plan === undefined)
+    return false;
+  const sendPotMarks = () => {
+    if (st.resolved === true || st.preClearFired === true || st.finished === true || st.marked === true)
+      return true;
+    if (!myDmuMarkEnabled(data, myDmuP4PotOwnerKey))
+      return false;
+    return myDmuAfterOutput(
+      data,
+      myDmuMarkQueue(data, st.plan, `绝妖星 P4 鸳鸯锅标记 ${source}`, myDmuP4PotOwnerKey),
+      () => {
+        st.marked = true;
+        return true;
+      },
+    );
+  };
+  if (data.myDmuP4.elementMarked.short === true && data.myDmuP4.elementCleared.short !== true) {
+    return myDmuAfterOutput(
+      data,
+      myDmuP4ClearKind(data, 'short', 'suspend-for-pot'),
+      sendPotMarks,
+    );
+  }
+  return sendPotMarks();
+}
+
+const myDmuP4SchedulePotTimers = (data, castTimeMs, elapsedMs = 0) => {
+  const st = myDmuP4EnsureMandarinDuck(data);
+  if (st.resolved === true)
+    return;
+  const durationMs = Number.isFinite(castTimeMs) && castTimeMs > 0
+    ? castTimeMs
+    : myDmuP4PotDefaultCastMs;
+  const elapsed = Number.isFinite(elapsedMs) && elapsedMs > 0 ? elapsedMs : 0;
+  if (st.preClearFired !== true && st.cleared !== true) {
+    const totalPreClearAt = Math.max(500, durationMs - myDmuP4PotPreResolveLeadMs);
+    const preClearDelay = Math.max(0, totalPreClearAt - elapsed);
+    myDmuP4ScheduleTimer(data, 'pot-pre-clear', preClearDelay, () => {
+      st.preClearFired = true;
+      return myDmuClearP4PotMarks(data, 'pre-resolve-1000ms', false);
+    });
+  }
+  const resolveFallbackDelay = Math.max(0, durationMs + myDmuP4PotResolveFallbackExtraMs - elapsed);
+  myDmuP4ScheduleTimer(data, 'pot-resolve-fallback', resolveFallbackDelay, () =>
+    myDmuResolveP4Pot(data, 'cast-timeout-fallback'));
+};
+
+const myDmuRecordP4MandarinDuckBuff = (data, matches) => {
+  if (data.myDmuPhase !== 'p4')
+    return;
+  const effectId = matches.effectId?.toUpperCase();
+  if (!myDmuP4MandarinDuckBuffs.includes(effectId))
+    return;
+  const st = myDmuP4EnsureMandarinDuck(data);
+  const now = myDmuEventMilliseconds(matches);
+  const actorId = myDmuNormalizeActorId(matches.targetId);
+  if (actorId !== undefined) {
+    const player = st.players[actorId] ??= {
+      id: actorId,
+      name: matches.target,
+      colorBuffs: {},
+      fateBuffs: {},
+    };
+    if (typeof matches.target === 'string' && matches.target !== '')
+      player.name = matches.target;
+    if (myDmuP4MandarinDuckColorBuffs.includes(effectId)) {
+      const existing = player.colorBuffs[effectId];
+      if (existing === undefined || now < existing.firstSeenAt) {
+        const rec = {
+          buffId: effectId,
+          rawColor: effectId === '1317' || effectId === '15A5' ? 'alive' : 'death',
+          firstSeenAt: now,
+        };
+        myDmuP4RefreshRecordTruth(data, rec);
+        player.colorBuffs[effectId] = rec;
+      }
+    } else if (myDmuP4MandarinDuckFateBuffs.includes(effectId)) {
+      const existing = player.fateBuffs[effectId];
+      if (existing === undefined || now < existing.firstSeenAt) {
+        const rec = {
+          buffId: effectId,
+          isAllagan: effectId === '1C6',
+          firstSeenAt: now,
+        };
+        myDmuP4RefreshRecordTruth(data, rec);
+        player.fateBuffs[effectId] = rec;
+      }
+    }
+  }
+  if (matches.target === data.me) {
+    if (['1317', '15A5'].includes(effectId) && st.ownPurple === undefined)
+      st.ownPurple = true;
+    if (['1318', '15A6'].includes(effectId) && st.ownPurple === undefined)
+      st.ownPurple = false;
+    if (myDmuP4MandarinDuckFateBuffs.includes(effectId) && st.ownDeathBeyond === undefined)
+      st.ownDeathBeyond = effectId !== '1C6';
+    if (st.ownPurple !== undefined && st.ownDeathBeyond !== undefined)
+      st.goTruePurple = st.ownPurple === st.ownDeathBeyond;
+  }
+};
+
+const myDmuRecordP4MandarinDuckCast = (data, matches, source = 'starts-using') => {
+  if (data.myDmuPhase !== 'p4')
+    return false;
+  const id = matches.id?.toString().toUpperCase();
+  if (!myDmuP4PotCastIds.includes(id))
+    return false;
+  const st = myDmuP4EnsureMandarinDuck(data);
+  const isExtra = source === 'extra';
   const x = myDmuNumber(matches.x);
   const y = myDmuNumber(matches.y);
-  const heading = myDmuNumber(matches.heading);
-  if (x === undefined || y === undefined || heading === undefined)
-    return false;
-  const st = data.myDmuP4.mandarinDuck ??= {};
-  st.truePurpleLeft = myDmuProjectDistance(x, y, heading + Math.PI / 2) > 0;
-  st.seenAntilight = true;
+  const validPos = x !== undefined && y !== undefined && !myDmuP4IsFakeCenterPos(x, y);
+
+  if (id === myDmuP4WhiteAntilightId) {
+    st.seenAntilight = true;
+    if (validPos && (isExtra || st.colorPos.alive?.exact !== true))
+      st.colorPos.alive = { x, y, exact: isExtra };
+  } else if (id === myDmuP4BlackAntilightId) {
+    if (validPos && (isExtra || st.colorPos.death?.exact !== true))
+      st.colorPos.death = { x, y, exact: isExtra };
+  } else if (id === myDmuP4PotCenterId) {
+    if (validPos && (isExtra || st.c396Pos?.exact !== true))
+      st.c396Pos = { x, y, exact: isExtra };
+  }
+
+  const parsedCastSec = myDmuNumber(matches.castTime);
+  const parsedCastMs = parsedCastSec !== undefined && parsedCastSec > 0
+    ? parsedCastSec * 1000
+    : undefined;
+  const firstCast = st.castSeen !== true;
+  if (firstCast) {
+    const nextCastMs = parsedCastMs ?? st.castTimeMs ?? myDmuP4PotDefaultCastMs;
+    st.castSeen = true;
+    st.castTimeMs = nextCastMs;
+    st.castStartedAt ??= myDmuEventMilliseconds(matches);
+    st.castWallAt ??= Date.now();
+    myDmuP4SchedulePotTimers(data, nextCastMs, 0);
+  } else if (!isExtra && parsedCastMs !== undefined && parsedCastMs !== st.castTimeMs) {
+    const elapsedMs = typeof st.castWallAt === 'number'
+      ? Math.max(0, Date.now() - st.castWallAt)
+      : 0;
+    st.castTimeMs = parsedCastMs;
+    myDmuP4SchedulePotTimers(data, parsedCastMs, elapsedMs);
+  }
+
+  myDmuP4PotUpdateColorSides(data);
   return true;
 };
 
 const myDmuP4NoFloodText = (data) => {
-  const st = data.myDmuP4?.mandarinDuck ?? {};
-  if (st.goTruePurple === undefined || st.truePurpleLeft === undefined || data.myDmuP4?.truth?.ex === undefined) {
+  const st = myDmuP4EnsureMandarinDuck(data);
+  myDmuP4PotUpdateColorSides(data);
+  const ownSolved = myDmuP4PotSolveOwn(data);
+  const goTruePurple = ownSolved !== undefined
+    ? ownSolved.finalColor === 'alive'
+    : st.goTruePurple;
+  if (goTruePurple === undefined || st.truePurpleLeft === undefined || data.myDmuP4?.truth?.ex === undefined) {
     myDmuActLog('P4 无之泛滥资料不足', {
-      goTruePurple: st.goTruePurple,
+      goTruePurple,
       truePurpleLeft: st.truePurpleLeft,
       exTruth: data.myDmuP4?.truth?.ex,
     });
     return undefined;
   }
-  const goLeft = st.truePurpleLeft === st.goTruePurple;
-  const rawPurple = data.myDmuP4.truth.ex === st.goTruePurple;
+  const goLeft = st.truePurpleLeft === goTruePurple;
+  const rawPurple = data.myDmuP4.truth.ex === goTruePurple;
   return `鸳鸯锅：${goLeft ? '左' : '右'}侧${rawPurple ? '紫' : '蓝'}色半场`;
 };
 
@@ -3780,18 +5033,6 @@ const myDmuP4MagicOppositeLabel = (label) => ({
   假冰: '真冰',
 }[label] ?? label);
 
-const myDmuP4MagicEatText = (thunderLabel, iceLabel) => {
-  const eatThunder = thunderLabel === '假雷';
-  const eatIce = iceLabel === '假冰';
-  if (eatThunder && eatIce)
-    return '都吃';
-  if (eatThunder)
-    return '吃直条';
-  if (eatIce)
-    return '吃扇形';
-  return '都不吃';
-};
-
 const myDmuP4MagicReleaseResult = (data) => {
   const st = myDmuP4MagicEnsureStorage(data);
   const rel = st.release ?? {};
@@ -3810,7 +5051,7 @@ const myDmuP4MagicReleaseResult = (data) => {
   const moveText = finalChaos === '钢铁' ? '，远离' :
     finalChaos === '月环' ? '，靠近' :
       '';
-  const action = `${myDmuP4MagicEatText(thunderFinal, iceFinal)}${moveText}`;
+  const action = `${myDmuIceThunderEatText(thunderFinal, iceFinal)}${moveText}`;
   return { action, message: `魔法放出：${thunderFinal} ${iceFinal}/${action}` };
 };
 
@@ -3842,7 +5083,7 @@ const myDmuP4MagicRecordStorageSpell = (data, matches) => {
   if (data.myDmuPhase !== 'p4')
     return false;
   const id = matches.id?.toUpperCase();
-  const info = id === undefined ? undefined : myDmuP4MagicStorageLabels[id];
+  const info = id === undefined ? undefined : myDmuVisibleSpellLabels[id];
   if (info === undefined)
     return false;
   const st = myDmuP4MagicEnsureStorage(data);
@@ -3973,8 +5214,10 @@ const myDmuP4PickKindMarkers = (data, kind, desired) => {
 
 const myDmuP4SetKindMarkers = (data, kind, desired, note) => {
   const pending = myDmuTaskLifecycleState(data)?.markOutput?.pending;
-  if (pending !== undefined)
-    return myDmuAfterOutput(data, pending, () => myDmuP4SetKindMarkers(data, kind, desired, note));
+  if (pending !== undefined) {
+    const resume = () => myDmuP4SetKindMarkers(data, kind, desired, note);
+    return myDmuAfterOutput(data, pending, resume, resume);
+  }
   if (!myDmuMarkEnabled(data, 'MyDMU_P4BuffMarkV3'))
     return false;
   if (desired.length === 0)
@@ -4007,9 +5250,12 @@ const myDmuP4SetKindMarkers = (data, kind, desired, note) => {
 
 const myDmuP4ClearKind = (data, kind, reason) => {
   const pending = myDmuTaskLifecycleState(data)?.markOutput?.pending;
-  if (pending !== undefined)
-    return myDmuAfterOutput(data, pending, () => myDmuP4ClearKind(data, kind, reason));
-  if (!myDmuMarkConfigured(data, 'MyDMU_P4BuffMarkV3'))
+  if (pending !== undefined) {
+    const resume = () => myDmuP4ClearKind(data, kind, reason);
+    return myDmuAfterOutput(data, pending, resume, resume);
+  }
+  const suspendForPot = kind === 'short' && reason === 'suspend-for-pot';
+  if (!suspendForPot && !myDmuMarkConfigured(data, 'MyDMU_P4BuffMarkV3'))
     return false;
   myDmuP4EnsureMarkOwnership(data);
   const assignments = data.myDmuP4.markAssignments?.[kind] ?? [];
@@ -4029,6 +5275,13 @@ const myDmuP4ClearKind = (data, kind, reason) => {
       delete data.myDmuP4.markActorMarkers[actorKey];
     }
     delete data.myDmuP4.markAssignments?.[kind];
+    if (suspendForPot) {
+      myDmuCancelP4Timer(data, 'transition-short');
+      data.myDmuP4.elementMarked.short = false;
+      data.myDmuP4.elementCleared.short = false;
+      myDmuP4EnsureMandarinDuck(data).shortSuspended = true;
+      return true;
+    }
     if (kind === 'short' || kind === 'long')
       data.myDmuP4.elementCleared[kind] = true;
     if (kind === myDmuP4PetrifyKind('short'))
@@ -4067,12 +5320,37 @@ const myDmuApplyP4ElementRound = (data, round) => {
     return false;
   if (round === undefined || data.myDmuP4.elementMarked[round])
     return true;
+  if (round === 'short' && myDmuP4ShouldDeferShortForPot(data))
+    return false;
   if (round === 'long' && (!data.myDmuP4.elementCleared.short || !data.myDmuP4.petrifyCleared.short))
     return false;
 
   const records = myDmuP4RoundRecords(data, myDmuP4ElementBuffs, round);
-  if (!myDmuP4RoundRecordsReady(records, 4) || !myDmuP4RecordsStillActive(records))
+  if (!myDmuP4RoundRecordsReady(records, 4))
     return false;
+  const potState = data.myDmuP4.mandarinDuck;
+  const afterPot = round === 'short' &&
+    (potState?.shortSuspended === true || potState?.resolved === true || potState?.cleared === true);
+  const expiresAt = myDmuP4MinExpiresAt(records);
+  const remainMs = expiresAt === undefined ? undefined : expiresAt - Date.now();
+  const minRemainMs = afterPot ? myDmuP4PotRestoreMinRemainMs : 0;
+  if (remainMs !== undefined && (afterPot ? remainMs <= minRemainMs : remainMs < 0)) {
+    if (!data.myDmuP4.elementCleared[round]) {
+      const waitMs = Math.max(0, remainMs);
+      if (waitMs === 0) {
+        data.myDmuP4.elementCleared[round] = true;
+        return myDmuProcessP4MarkTiming(data, `${round}-expired`);
+      }
+      myDmuP4ScheduleTimer(data, `expire-skipped-${round}`, waitMs, () => {
+        if (data.myDmuP4.elementMarked[round] || data.myDmuP4.elementCleared[round])
+          return true;
+        data.myDmuP4.elementCleared[round] = true;
+        return myDmuRetryAction(data, `p4-after-skip-${round}`, () =>
+          myDmuProcessP4MarkTiming(data, `${round}-expired-after-pot`), 10, 250);
+      });
+    }
+    return true;
+  }
   const targets = myDmuP4ElementSpreadTargets(data, round);
   if (targets.TN === undefined || targets.DPS === undefined)
     return false;
@@ -4180,6 +5458,1508 @@ const myDmuP4TruthFromActorControl = (matches) => {
   return myDmuP4TruthHeadmarkers[marker];
 };
 
+const myDmuP4Triggers = [
+  {
+    id: '绝妖星 P4 真假Buff补充证据',
+    type: 'GainsEffect',
+    netRegex: { effectId: '808', count: myDmuP4TruthActorControlMarkers, capture: true },
+    condition: (data) => data.myDmuPhase === 'p4',
+    preRun: (data, matches) => {
+      const truth = myDmuP4TruthHeadmarkers[myDmuNormalizeHeadmarkerId(matches.count)];
+      if (truth !== undefined)
+        myDmuP4RecordTruth(data, truth.target, truth.value, matches, 'gains-effect');
+    },
+  },
+  {
+    id: '绝妖星 P4 真假ActorControl优先证据',
+    type: 'ActorControlExtra',
+    netRegex: {
+      category: '0014',
+      param1: myDmuP4TruthActorControlEffectIds,
+      param2: myDmuP4TruthActorControlMarkers,
+      param3: '0',
+      param4: '0',
+      capture: true,
+    },
+    condition: (data) => data.myDmuPhase === 'p4',
+    run: (data, matches) => {
+      const truth = myDmuP4TruthFromActorControl(matches);
+      if (truth === undefined)
+        return;
+      myDmuP4RecordTruth(data, truth.target, truth.value, matches, 'actor-control');
+      myDmuRetryAction(data, 'p4-buff-chat', () =>
+        myDmuTrySendP4BuffChats(data), 8, 500);
+      myDmuRetryAction(data, 'p4-mark-timing', () =>
+        myDmuProcessP4MarkTiming(data, 'truth-actor-control'), 12, 250);
+    },
+  },
+  {
+    id: '绝妖星 P4 真假状态列表',
+    type: 'StatusEffect',
+    netRegex: { data3: Object.keys(myDmuP4TruthStatuses), capture: true },
+    condition: (data) => data.myDmuPhase === 'p4',
+    preRun: (data, matches) => {
+      const truth = myDmuP4TruthFromStatus(matches);
+      if (truth === undefined)
+        return;
+      myDmuP4RecordTruth(data, truth.target, truth.value, matches, 'status-list');
+      myDmuRetryAction(data, 'p4-buff-chat', () =>
+        myDmuTrySendP4BuffChats(data), 8, 500);
+      myDmuRetryAction(data, 'p4-mark-timing', () =>
+        myDmuProcessP4MarkTiming(data, 'truth-status'), 12, 250);
+    },
+  },
+  {
+    id: '绝妖星 P4 真假头标',
+    type: 'HeadMarker',
+    netRegex: {
+      id: [...Object.keys(myDmuP4TruthHeadmarkers), ...Object.keys(myDmuP4MagicReleaseHeadmarkers)],
+      capture: true,
+    },
+    condition: (data) => data.myDmuPhase === 'p4',
+    preRun: (data, matches) => {
+      const markerId = myDmuNormalizeHeadmarkerId(matches.id);
+      const truth = myDmuP4TruthHeadmarkers[markerId];
+      if (truth !== undefined) {
+        myDmuP4RecordTruth(data, truth.target, truth.value, matches, 'headmarker');
+        myDmuRetryAction(data, 'p4-buff-chat', () =>
+          myDmuTrySendP4BuffChats(data), 8, 500);
+        myDmuRetryAction(data, 'p4-mark-timing', () =>
+          myDmuProcessP4MarkTiming(data, 'truth-headmarker'), 12, 250);
+      }
+      myDmuP4MagicRecordReleaseMarker(data, matches, 'magic-headmarker');
+    },
+  },
+  {
+    id: '绝妖星 P4 魔法储存放出读条',
+    type: 'StartsUsing',
+    netRegex: {
+      id: [myDmuP4MagicStorageStartId, myDmuP4MagicReleaseId, ...Object.keys(myDmuVisibleSpellLabels)],
+      capture: true,
+    },
+    condition: (data) => data.myDmuPhase === 'p4',
+    run: (data, matches) => {
+      const id = matches.id.toUpperCase();
+      if (id === myDmuP4MagicStorageStartId)
+        return myDmuP4MagicBeginStorage(data, matches);
+      if (id === myDmuP4MagicReleaseId)
+        return myDmuP4MagicReleaseChannel(data, matches, 'starts-using');
+      myDmuP4RecordVisibleSpell(data, matches);
+      myDmuRecordP4LateSpell(data, matches);
+      return myDmuP4MagicRecordStorageSpell(data, matches);
+    },
+  },
+  {
+    id: '绝妖星 P4 魔法放出结算兜底',
+    type: 'Ability',
+    netRegex: { id: [myDmuP4MagicReleaseId, ...Object.keys(myDmuVisibleSpellLabels)], capture: true },
+    condition: (data) => data.myDmuPhase === 'p4',
+    run: (data, matches) => {
+      const id = matches.id.toUpperCase();
+      if (id === myDmuP4MagicReleaseId)
+        return myDmuP4MagicReleaseChannel(data, matches, 'ability');
+      myDmuRecordP4LateSpell(data, matches);
+      return myDmuP4MagicRecordStorageSpell(data, matches);
+    },
+  },
+  {
+    id: '绝妖星 P4 鸳鸯锅个人记录',
+    type: 'GainsEffect',
+    netRegex: { effectId: myDmuP4MandarinDuckBuffs, capture: true },
+    condition: (data) => data.myDmuPhase === 'p4',
+    run: (data, matches) => {
+      myDmuRecordP4MandarinDuckBuff(data, matches);
+      if (myDmuMarkConfigured(data, myDmuP4PotOwnerKey)) {
+        myDmuRetryAction(data, 'p4-pot-mark', () =>
+          myDmuApplyP4PotMarks(data, 'pot-buff'), 12, 250);
+      }
+      myDmuRetryAction(data, 'p4-solution-macro', () =>
+        myDmuTrySendP4SolutionMacro(data), 10, 500);
+    },
+  },
+  {
+    id: '绝妖星 P4 鸳鸯锅暗黑光',
+    type: 'StartsUsing',
+    netRegex: { id: myDmuP4PotCastIds, capture: true },
+    condition: (data) => data.myDmuPhase === 'p4',
+    run: (data, matches) => {
+      myDmuRecordP4MandarinDuckCast(data, matches, 'starts-using');
+      if (myDmuMarkConfigured(data, myDmuP4PotOwnerKey)) {
+        myDmuRetryAction(data, 'p4-pot-mark', () =>
+          myDmuApplyP4PotMarks(data, 'pot-cast'), 12, 250);
+      }
+      myDmuRetryAction(data, 'p4-solution-macro', () =>
+        myDmuTrySendP4SolutionMacro(data), 12, 500);
+    },
+  },
+  {
+    id: '绝妖星 P4 鸳鸯锅暗黑光精确坐标',
+    type: 'StartsUsingExtra',
+    netRegex: { id: myDmuP4PotCastIds, capture: true },
+    condition: (data) => data.myDmuPhase === 'p4',
+    run: (data, matches) => {
+      myDmuRecordP4MandarinDuckCast(data, matches, 'extra');
+      if (myDmuMarkConfigured(data, myDmuP4PotOwnerKey)) {
+        myDmuRetryAction(data, 'p4-pot-mark', () =>
+          myDmuApplyP4PotMarks(data, 'pot-cast-extra'), 12, 250);
+      }
+    },
+  },
+  {
+    id: '绝妖星 P4 鸳鸯锅结算清标',
+    type: 'Ability',
+    netRegex: { id: myDmuP4PotCenterId, capture: true },
+    condition: (data) => data.myDmuPhase === 'p4',
+    run: (data) => myDmuResolveP4Pot(data, 'ability-c396'),
+  },
+  {
+    id: '绝妖星 P4 鸳鸯锅结算漏包兜底',
+    type: 'LosesEffect',
+    netRegex: { effectId: myDmuP4MandarinDuckFateBuffs, capture: true },
+    condition: (data) => data.myDmuPhase === 'p4',
+    run: (data, matches) => myDmuHandleP4PotLoseFateEffect(data, matches),
+  },
+  {
+    id: '绝妖星 P4 无之泛滥',
+    type: 'StartsUsing',
+    netRegex: { id: myDmuP4FloodIds, capture: false },
+    condition: (data) =>
+      data.myDmuPhase === 'p4' &&
+      myDmuBooleanConfig(data, 'MyDMU_P4BuffChat', true),
+    preRun: myDmuP4CaptureCallout,
+    delaySeconds: 0.5,
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    infoText: (data, matches) => myDmuP4CalloutCurrent(data, matches)
+      ? myDmuCacheSpeech(data, 'p4NoFlood', myDmuP4NoFloodText(data)) : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p4NoFlood'),
+  },
+  {
+    id: '绝妖星 P4 Buff 缓存与元素标点',
+    type: 'GainsEffect',
+    netRegex: { effectId: myDmuP4TrackedBuffs, capture: true },
+    condition: (data) => data.myDmuPhase === 'p4',
+    preRun: (data, matches) => {
+      myDmuP4CacheBuff(data, matches);
+      myDmuRetryAction(data, 'p4-buff-chat', () =>
+        myDmuTrySendP4BuffChats(data), 8, 500);
+      myDmuRetryAction(data, 'p4-mark-timing', () =>
+        myDmuProcessP4MarkTiming(data, 'buff-cache'), 12, 250);
+    },
+  },
+  {
+    id: '绝妖星 P4 个人处理顺序',
+    type: 'GainsEffect',
+    netRegex: { effectId: [...myDmuP4PersonalActionBuffs, '808'], capture: true },
+    condition: myDmuP4CalloutEnabled,
+    preRun: myDmuP4CaptureCallout,
+    delaySeconds: 0.5,
+    durationSeconds: 60,
+    alarmText: myDmuP4PersonalOverview,
+    // A reference sequence stays silent even when short action callouts use TTS.
+    tts: null,
+    soundVolume: 0,
+  },
+  {
+    id: '绝妖星 P4 Buff 判定前文字',
+    type: 'GainsEffect',
+    netRegex: { effectId: myDmuP4PersonalActionBuffs, capture: true },
+    condition: (data, matches) => myDmuP4CalloutEnabled(data) &&
+      myDmuNumber(matches.duration) >= 8,
+    preRun: myDmuP4CaptureCallout,
+    delaySeconds: (_data, matches) => Math.max(0, myDmuNumber(matches.duration) - 8),
+    durationSeconds: 8,
+    countdownSeconds: 8,
+    alertText: myDmuP4PersonalReminder,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p4BuffReminder'),
+  },
+  {
+    id: '绝妖星 P4 钢铁放下移动',
+    type: 'GainsEffect',
+    netRegex: { effectId: myDmuP4ChaosBuffs, capture: true },
+    condition: (data, matches) => myDmuP4CalloutEnabled(data) && matches.target === data.me &&
+      myDmuNumber(matches.duration) >= 0,
+    preRun: myDmuP4CaptureCallout,
+    delaySeconds: (_data, matches) => myDmuNumber(matches.duration),
+    durationSeconds: 3,
+    infoText: (data, matches) => myDmuP4ChaosInstantText(data, matches, 'out', '走！'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p4ChaosInstant'),
+  },
+  {
+    id: '绝妖星 P4 月环等待',
+    type: 'GainsEffect',
+    netRegex: { effectId: myDmuP4ChaosBuffs, capture: true },
+    condition: (data, matches) => myDmuP4CalloutEnabled(data) && matches.target === data.me &&
+      myDmuNumber(matches.duration) >= 4,
+    preRun: myDmuP4CaptureCallout,
+    delaySeconds: (_data, matches) => myDmuNumber(matches.duration) - 4,
+    durationSeconds: 4,
+    countdownSeconds: 4,
+    infoText: (data, matches) => myDmuP4ChaosInstantText(data, matches, 'in', '等月环'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p4ChaosInstant'),
+  },
+  ...[
+    ['真假雷冰文字', 'BA94', 'both'],
+    ['暴雷文字', 'C5DE', 'thunder'],
+    ['冰封文字', 'BA95', 'ice'],
+  ].map(([name, id, kind]) => ({
+    id: `绝妖星 P4 ${name}`,
+    type: 'StartsUsing',
+    netRegex: { id, capture: true },
+    condition: myDmuP4CalloutEnabled,
+    preRun: myDmuP4CaptureCallout,
+    delaySeconds: 0.3,
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    alertText: (data, matches) => myDmuP4MagicCallout(data, matches, kind),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p4Magic'),
+  })),
+  {
+    id: '绝妖星 P4 魔法放出文字',
+    type: 'StartsUsing',
+    netRegex: { id: myDmuP4MagicReleaseId, capture: true },
+    condition: myDmuP4CalloutEnabled,
+    preRun: myDmuP4CaptureCallout,
+    delaySeconds: 3,
+    durationSeconds: 7,
+    suppressSeconds: 1,
+    alertText: (data, matches) => {
+      if (!myDmuP4CalloutCurrent(data, matches))
+        return undefined;
+      const action = myDmuP4MagicReleaseResult(data)?.action;
+      return myDmuCacheSpeech(data, 'p4Release', action === undefined ? undefined : `（稍后）${action}`);
+    },
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p4Release'),
+  },
+  {
+    id: '绝妖星 P4 扑腾腾究极文字',
+    type: 'StartsUsing',
+    netRegex: { id: 'C24A', capture: true },
+    condition: myDmuP4CalloutEnabled,
+    preRun: myDmuP4CaptureCallout,
+    durationSeconds: 5,
+    infoText: (data, matches) => myDmuP4CalloutCurrent(data, matches)
+      ? myDmuCacheSpeech(data, 'p4Ultima', 'AOE') : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p4Ultima'),
+  },
+  {
+    id: '绝妖星 P4 Buff 剩余5秒默语',
+    type: 'GainsEffect',
+    netRegex: { effectId: myDmuP4PersonalActionBuffs, capture: true },
+    condition: (data, matches) =>
+      data.myDmuPhase === 'p4' &&
+      matches.target === data.me &&
+      myDmuBooleanConfig(data, 'MyDMU_P4BuffChat', true),
+    delaySeconds: (_data, matches) => Math.max((myDmuNumber(matches.duration) ?? 0) - 5, 0),
+    run: (data, matches) => {
+      myDmuRetryAction(data, 'p4-solution-macro', () =>
+        myDmuTrySendP4SolutionMacro(data), 8, 300);
+    },
+  },
+];
+
+const myDmuP4MarkTimingTriggers = [
+  {
+    id: '绝妖星 P4 元素标点时机',
+    type: 'GainsEffect',
+    netRegex: { effectId: myDmuP4ElementBuffs, capture: true },
+    run: (data) => myDmuRetryAction(
+      data,
+      'p4-mark-timing',
+      () => myDmuProcessP4MarkTiming(data, 'element-fallback'),
+      12,
+      250,
+    ),
+  },
+  {
+    id: '绝妖星 P4 元素结束清除标点',
+    type: 'LosesEffect',
+    netRegex: { effectId: myDmuP4ElementBuffs, capture: true },
+    condition: (data) => data.myDmuPhase === 'p4',
+    run: (data, matches) => {
+      const round = myDmuP4RoundForTarget(
+        data,
+        matches.targetId,
+        matches.effectId.toUpperCase(),
+        myDmuNumber(matches.duration),
+      ) ?? 'unknown';
+      if (data.myDmuP4.elementMarked[round] && !data.myDmuP4.elementCleared[round])
+        myDmuP4TransitionElementToPetrify(data, round, 'lose-effect');
+    },
+  },
+  {
+    id: '绝妖星 P4 石化标点时机',
+    type: 'GainsEffect',
+    netRegex: { effectId: myDmuP4PetrifyBuff, capture: true },
+    run: (data) => myDmuRetryAction(
+      data,
+      'p4-mark-timing',
+      () => myDmuProcessP4MarkTiming(data, 'petrify-fallback'),
+      12,
+      250,
+    ),
+  },
+  {
+    id: '绝妖星 P4 石化结束清除标点',
+    type: 'LosesEffect',
+    netRegex: { effectId: myDmuP4PetrifyBuff, capture: true },
+    condition: (data) => data.myDmuPhase === 'p4',
+    run: (data, matches) => {
+      const round = myDmuP4RoundForTarget(
+        data,
+        matches.targetId,
+        myDmuP4PetrifyBuff,
+        myDmuNumber(matches.duration),
+      ) ?? 'unknown';
+      const kind = myDmuP4PetrifyKind(round);
+      if (data.myDmuP4.petrifyMarked[round] && !data.myDmuP4.petrifyCleared[round])
+        myDmuP4ScheduleTimer(data, `lose-${kind}`, 800, () =>
+          myDmuP4ClearKind(data, kind, 'lose-effect'));
+    },
+  },
+];
+
+// P5 最终阶段
+
+const myDmuP5Mitigations = [
+  { id: '01', skill: '连续究极 x4', target: 'MT血仇 D1牵制 扳手', field: '步道 策动 节制+盾 罩子' },
+  { id: '02', skill: '魔击 x3', field: '幕帘' },
+  { id: '03', skill: '混沌洪水 x4', field: '扩散盾 全大赦' },
+  { id: '04', skill: '神圣', target: 'ST血仇', field: '大天使' },
+  { id: '05', skill: '混沌核爆', field: '罩子' },
+  { id: '06', skill: '魔击 x2', field: '群盾X1' },
+  { id: '07', skill: '暴雷/冰封/爆炎', field: '群盾' },
+  { id: '08', skill: '暴雷/冰封/爆炎', field: '群盾' },
+  { id: '09', skill: '暴雷/冰封/爆炎', field: '群盾 跑快快 罩子' },
+  { id: '10', skill: '连续究极 x4', target: 'MT血仇 D2牵制 昏乱', field: '步道 策动 全大赦 罩子 幕帘' },
+  { id: '11', skill: '混沌涡旋', target: 'ST血仇' },
+  { id: '12', skill: '神圣', field: '罩子 群盾' },
+  { id: '13', skill: '魔击 x3', field: '群盾X3' },
+  { id: '14', skill: '遗弃末世', target: 'MT血仇 D1牵制', field: '扩散盾 幕帘 罩子 节制+盾 大天使' },
+  { id: '15', skill: '遗弃末狱', target: '扳手卡3个', field: '全大赦卡3个' },
+  { id: '16', skill: '遗弃末世', field: '学者附体' },
+  { id: '17', skill: '遗弃末狱', field: '铃铛 幻光' },
+  { id: '18', skill: '遗弃末世', target: 'ST血仇 D2牵制 昏乱', field: '步道 策动 卡最后4个' },
+];
+
+const myDmuP5SymphonyBuffs = {
+  '14E6': {
+    kind: 'flare',
+    initial: '分摊死刑，退避，准备去场边',
+    followup: '去场边',
+  },
+  '14E7': {
+    kind: 'holy',
+    initial: '分摊死刑，挑衅，不要靠近',
+    followup: '靠近',
+  },
+};
+const myDmuP5SymphonySpreadSchemes = {
+  regular: 'regular',
+  leaning: 'leaning',
+};
+const myDmuP5SymphonySpreadDirectionLabels = {
+  [myDmuP5SymphonySpreadSchemes.regular]: [
+    '下南', '右下', '右东', '右上', '上北', '左上', '左西', '左下',
+  ],
+  [myDmuP5SymphonySpreadSchemes.leaning]: [
+    '右偏下', '下偏右', '右偏上', '上偏右',
+    '上偏左', '左偏上', '左偏下', '下偏左',
+  ],
+};
+const myDmuP5SymphonySpreadOrder = ['H2', 'D2', 'D4', 'ST', 'MT', 'D3', 'H1', 'D1'];
+const myDmuP5FloodWaves = {
+  '117.662|89.372|-0.785': 1,
+  '103.532|75.242|-0.785': 1,
+  '82.292|89.372|0.785': 2,
+  '96.452|75.242|0.785': 2,
+  '124.743|96.452|-0.785': 3,
+  '110.582|82.292|-0.785': 3,
+  '89.372|82.292|0.785': 4,
+  '75.242|96.452|0.785': 4,
+};
+const myDmuP5TrioBuffs = {
+  B56: '火',
+  BB6: '雷',
+  B57: '冰',
+};
+const myDmuP5TrioElementKeys = {
+  火: 'fire',
+  冰: 'ice',
+  雷: 'thunder',
+};
+const myDmuP5TrioSubjectTokens = ['SELF', ...myDmuRoleOrder];
+const myDmuP5TrioMarkerPairs = [
+  ['bind1', 'bind2'],
+  ['stop1', 'stop2'],
+  ['attack1', 'attack2'],
+  ['attack3', 'attack4'],
+];
+const myDmuP5TrioExpireMs = 35000;
+const myDmuP5TrioInitialBuffWindowMs = 3000;
+const myDmuP5TrioTowerElements = {
+  '1EC03E': '火',
+  '1EC03F': '冰',
+  '1EC040': '雷',
+};
+const myDmuP5TrioPositions = ['左上', '右上', '下'];
+const myDmuP5MagicHitSequence = [3, 2, 1, 2, 1, 2, 1, 3, 2, 1];
+
+const myDmuNewP5TrioState = () => ({
+  active: false,
+  startedAt: undefined,
+  expireAt: undefined,
+  firstBuffAt: undefined,
+  initialBuffsByActor: {},
+  invalidInitialBurst: false,
+  groups: undefined,
+  groupByActor: undefined,
+  appliedSignature: undefined,
+});
+
+function myDmuCancelP5TrioTimers(data) {
+  myDmuCancelOwnedTask(data, 'p5:trio:expire');
+  myDmuCancelOwnedTask(data, 'retry:p5-trio-mark');
+}
+
+const myDmuP5MitigationText = (entry) => {
+  const parts = [`${entry.skill}减伤`];
+  if (entry.target !== undefined)
+    parts.push(`目标：${entry.target}`);
+  if (entry.field !== undefined)
+    parts.push(`场地：${entry.field}`);
+  return parts.join(' / ');
+};
+
+const myDmuResetP5 = (data) => {
+  myDmuCancelP5TrioTimers(data);
+  data.myDmuP5 = {
+    scholarShieldCount: 0,
+    symphonyCrowdTargets: [],
+    symphonyCrowdLastSize: 0,
+    floods: [],
+    trioBuffs: [],
+    trioTowers: [],
+    trioLitTowers: [],
+    trioPending: [],
+    trioCount: 0,
+    trioIdle: false,
+    trioFirstAnnounced: false,
+    trio: myDmuNewP5TrioState(),
+    magicHitCount: 0,
+    softEnrageStep: 0,
+  };
+};
+
+const myDmuP5SymphonyInfo = (effectId) =>
+  myDmuP5SymphonyBuffs[effectId?.toString().toUpperCase()];
+
+const myDmuP5SymphonySpreadScheme = (data) => {
+  const configured = myDmuConfigValue(
+    data,
+    'MyDMU_P5SymphonySpreadScheme',
+    myDmuP5SymphonySpreadSchemes.regular,
+  );
+  return Object.values(myDmuP5SymphonySpreadSchemes).includes(configured)
+    ? configured
+    : undefined;
+};
+
+const myDmuP5SymphonySpreadText = (data) => {
+  const scheme = myDmuP5SymphonySpreadScheme(data);
+  const role = myDmuGetRpByName(data, data.me);
+  const directionIndex = myDmuP5SymphonySpreadOrder.indexOf(role);
+  const direction = myDmuP5SymphonySpreadDirectionLabels[scheme]?.[directionIndex];
+  if (direction === undefined) {
+    myDmuActLog('P5 癫狂八方职能无法识别', { role, scheme });
+    return undefined;
+  }
+  return `八方分散，${direction}`;
+};
+
+const myDmuEnsureP5State = (data) => {
+  data.myDmuP5 ??= {};
+  data.myDmuP5.symphonyCrowdTargets ??= [];
+  data.myDmuP5.floods ??= [];
+  data.myDmuP5.floodWaveOrder ??= [];
+  data.myDmuP5.floodDirectionAnnounced ??= false;
+  data.myDmuP5.trioBuffs ??= [];
+  data.myDmuP5.trioTowers ??= [];
+  data.myDmuP5.trioLitTowers ??= [];
+  data.myDmuP5.trioPending ??= [];
+  data.myDmuP5.trioCount ??= 0;
+  data.myDmuP5.trioFirstAnnounced ??= false;
+  data.myDmuP5.trio ??= myDmuNewP5TrioState();
+  data.myDmuP5.trio.initialBuffsByActor ??= {};
+  data.myDmuP5.magicHitCount ??= 0;
+  data.myDmuP5.softEnrageStep ??= 0;
+  return data.myDmuP5;
+};
+
+const myDmuClearP5TrioMarks = (data, reason) => {
+  const pending = myDmuTaskLifecycleState(data)?.markOutput?.pending;
+  if (pending !== undefined) {
+    const resume = () => myDmuClearP5TrioMarks(data, reason);
+    return myDmuAfterOutput(data, pending, resume, resume);
+  }
+  const owned = myDmuOwnedMarkItems(data, [myDmuP5TrioOwnerKey]);
+  if (owned.length === 0)
+    return true;
+  return myDmuClearOwnedMarks(data, [myDmuP5TrioOwnerKey], `绝妖星 P5 三星清标 ${reason}`);
+};
+
+function myDmuFinishP5Trio(data, reason) {
+  const state = myDmuEnsureP5State(data);
+  const trio = state.trio;
+  myDmuCancelP5TrioTimers(data);
+  const wasActive = trio.active === true;
+  trio.active = false;
+  trio.appliedSignature = undefined;
+  if (!wasActive && myDmuOwnedMarkItems(data, [myDmuP5TrioOwnerKey]).length === 0)
+    return true;
+  return myDmuClearP5TrioMarks(data, reason);
+}
+
+const myDmuResetP5Trio = (data) => {
+  const state = myDmuEnsureP5State(data);
+  myDmuCancelP5TrioTimers(data);
+  myDmuClearP5TrioMarks(data, 'trio-reset');
+  state.trioBuffs = [];
+  state.trioTowers = [];
+  state.trioLitTowers = [];
+  state.trioPending = [];
+  state.trioCount = 0;
+  state.trioIdle = false;
+  state.trioFirstAnnounced = false;
+  const now = Date.now();
+  state.trio = {
+    ...myDmuNewP5TrioState(),
+    active: true,
+    startedAt: now,
+    expireAt: now + myDmuP5TrioExpireMs,
+  };
+  myDmuScheduleOwnedTask(data, 'p5:trio:expire', myDmuP5TrioExpireMs, () =>
+    myDmuFinishP5Trio(data, 'stars-expire'));
+};
+
+const myDmuP5FloodKey = (matches) => {
+  const x = myDmuNumber(matches.x);
+  const y = myDmuNumber(matches.y) ?? myDmuNumber(matches.z);
+  const heading = myDmuNumber(matches.heading);
+  if (x === undefined || y === undefined || heading === undefined)
+    return undefined;
+  return `${x.toFixed(3)}|${y.toFixed(3)}|${heading.toFixed(3)}`;
+};
+
+const myDmuRecordP5Flood = (data, matches) => {
+  const state = myDmuEnsureP5State(data);
+  if (state.floodDirectionAnnounced)
+    return;
+  const key = myDmuP5FloodKey(matches);
+  if (key === undefined) {
+    myDmuActLog('P5 洪水缺少坐标或朝向', matches);
+    return;
+  }
+  const wave = myDmuP5FloodWaves[key];
+  if (wave === undefined) {
+    myDmuActLog('P5 洪水坐标无法识别', { key });
+    return;
+  }
+  if (state.floods.some((entry) => entry.key === key))
+    return;
+  state.floods.push({
+    key: key,
+    wave: wave,
+  });
+  if (!state.floodWaveOrder.includes(wave))
+    state.floodWaveOrder.push(wave);
+};
+
+const myDmuP5FloodDirection = (firstWave, secondWave) => {
+  const forward = (firstWave % 4) + 1;
+  const backward = ((firstWave + 2) % 4) + 1;
+  if (secondWave === forward)
+    return '去左';
+  if (secondWave === backward)
+    return '去右';
+  return undefined;
+};
+
+const myDmuP5FloodText = (data) => {
+  const state = myDmuEnsureP5State(data);
+  if (state.floodDirectionAnnounced || state.floods.length < 4 || state.floodWaveOrder.length < 2)
+    return undefined;
+  const direction = myDmuP5FloodDirection(state.floodWaveOrder[0], state.floodWaveOrder[1]);
+  if (direction === undefined) {
+    myDmuActLog('P5 洪水方向无法推导', { waves: state.floodWaveOrder.slice(0, 2) });
+    return undefined;
+  }
+  state.floodDirectionAnnounced = true;
+  return direction;
+};
+
+const myDmuParseP5TrioSubjects = (data) => {
+  const raw = myDmuConfigValue(data, 'MyDMU_P5TrioMarkSubjectsV1', 'SELF');
+  if (typeof raw !== 'string')
+    return [];
+  const trimmed = raw.trim();
+  if (trimmed === '')
+    return [];
+  const tokens = [];
+  const seen = new Set();
+  for (const part of trimmed.split(/[\s,，/|>＞、;；]+/u)) {
+    const token = part.trim().toUpperCase();
+    if (token === '')
+      continue;
+    if (!myDmuP5TrioSubjectTokens.includes(token))
+      return [];
+    if (!seen.has(token)) {
+      seen.add(token);
+      tokens.push(token);
+    }
+  }
+  return tokens;
+};
+
+const myDmuEvaluateP5TrioInitialBuckets = (data) => {
+  const trio = myDmuEnsureP5State(data).trio;
+  const roster = myDmuPartyRosterEntries(data);
+  if (roster === undefined)
+    return { status: 'wait' };
+  const rosterIds = new Set(roster.map((member) => member.id));
+  const buckets = { fire: [], ice: [], thunder: [], none: [] };
+  for (const member of roster) {
+    const buffEntry = trio.initialBuffsByActor[member.id];
+    const elements = buffEntry?.elements ?? [];
+    if (elements.length > 1)
+      return { status: 'conflict' };
+    if (elements.length === 0) {
+      buckets.none.push({ id: member.id, name: member.name });
+      continue;
+    }
+    const bucketKey = myDmuP5TrioElementKeys[elements[0]];
+    if (bucketKey === undefined)
+      return { status: 'conflict' };
+    buckets[bucketKey].push({ id: member.id, name: member.name ?? buffEntry?.name });
+  }
+  for (const actorId of Object.keys(trio.initialBuffsByActor)) {
+    if (!rosterIds.has(actorId))
+      continue;
+    if ((trio.initialBuffsByActor[actorId]?.elements?.length ?? 0) > 1)
+      return { status: 'conflict' };
+  }
+  if (buckets.fire.length > 2 || buckets.ice.length > 2 || buckets.thunder.length > 2)
+    return { status: 'conflict' };
+  if (buckets.fire.length !== 2 || buckets.ice.length !== 2 ||
+      buckets.thunder.length !== 2 || buckets.none.length !== 2)
+    return { status: 'wait' };
+  const groupByActor = {};
+  for (const [key, members] of Object.entries(buckets)) {
+    for (const member of members)
+      groupByActor[member.id] = { key, members };
+  }
+  if (Object.keys(groupByActor).length !== 8)
+    return { status: 'conflict' };
+  return { status: 'ready', buckets, groupByActor };
+};
+
+const myDmuTryLatchP5TrioGroups = (data) => {
+  const state = myDmuEnsureP5State(data);
+  const trio = state.trio;
+  if (trio.invalidInitialBurst === true)
+    return false;
+  if (trio.groups !== undefined)
+    return true;
+  if (trio.active !== true)
+    return false;
+  const evaluated = myDmuEvaluateP5TrioInitialBuckets(data);
+  if (evaluated.status === 'conflict') {
+    trio.invalidInitialBurst = true;
+    return false;
+  }
+  if (evaluated.status !== 'ready')
+    return false;
+  trio.groups = evaluated.buckets;
+  trio.groupByActor = evaluated.groupByActor;
+  return true;
+};
+
+const myDmuResolveP5TrioSubjectActorId = (data, token) => {
+  const trio = myDmuEnsureP5State(data).trio;
+  const groupByActor = trio.groupByActor;
+  if (groupByActor === undefined)
+    return undefined;
+  const fl = myDmuFl(data);
+  const allMembers = Object.values(trio.groups).flat();
+  if (token === 'SELF') {
+    const directId = myDmuNormalizeActorId(data.myId ?? data.myHexId);
+    if (directId !== undefined && groupByActor[directId] !== undefined)
+      return directId;
+    if (typeof data.me === 'string' && data.me !== '') {
+      const matched = allMembers.filter((member) => member.name === data.me);
+      if (matched.length === 1)
+        return matched[0].id;
+      if (matched.length > 1)
+        return undefined;
+    }
+    const flId = myDmuNormalizeActorId(fl?.getHexIdByName?.(data, data.me));
+    if (flId !== undefined && groupByActor[flId] !== undefined)
+      return flId;
+    return undefined;
+  }
+  const byHexIdMatches = allMembers.filter((member) =>
+    myDmuNormalizeRp(fl?.getRpByHexId?.(data, member.id)) === token);
+  if (byHexIdMatches.length === 1)
+    return byHexIdMatches[0].id;
+  if (byHexIdMatches.length > 1)
+    return undefined;
+  const byRpName = fl?.getNameByRp?.(data, token);
+  const byRpNameMatches = typeof byRpName === 'string' && byRpName !== ''
+    ? allMembers.filter((member) => member.name === byRpName)
+    : [];
+  if (byRpNameMatches.length > 1)
+    return undefined;
+  const byRpId = myDmuNormalizeActorId(fl?.getHexIdByRp?.(data, token));
+  if (byRpId !== undefined && groupByActor[byRpId] !== undefined) {
+    const verifiedRole = myDmuNormalizeRp(fl?.getRpByHexId?.(data, byRpId));
+    if (verifiedRole === undefined || verifiedRole === token)
+      return byRpId;
+  }
+  if (byRpNameMatches.length === 1)
+    return byRpNameMatches[0].id;
+  const strictMatches = allMembers.filter((member) =>
+    myDmuGetStrictRpByActor(data, member.id, member.name) === token);
+  if (strictMatches.length === 1)
+    return strictMatches[0].id;
+  return undefined;
+};
+
+const myDmuBuildP5TrioMarkPlan = (data) => {
+  const trio = myDmuEnsureP5State(data).trio;
+  if (trio.groups === undefined || trio.groupByActor === undefined)
+    return undefined;
+  const tokens = myDmuParseP5TrioSubjects(data);
+  if (tokens.length === 0)
+    return { items: [], signature: '' };
+  const groupPlans = [];
+  const seenGroups = new Set();
+  for (const token of tokens) {
+    const subjectId = myDmuResolveP5TrioSubjectActorId(data, token);
+    if (subjectId === undefined)
+      return undefined;
+    const groupInfo = trio.groupByActor[subjectId];
+    if (groupInfo === undefined || groupInfo.members.length !== 2)
+      return undefined;
+    if (seenGroups.has(groupInfo.key))
+      continue;
+    seenGroups.add(groupInfo.key);
+    const partner = groupInfo.members.find((member) => member.id !== subjectId);
+    if (partner === undefined)
+      return undefined;
+    groupPlans.push({
+      key: groupInfo.key,
+      subjectId,
+      partnerId: partner.id,
+    });
+    if (groupPlans.length >= myDmuP5TrioMarkerPairs.length)
+      break;
+  }
+  const items = [];
+  groupPlans.forEach((plan, index) => {
+    const [primaryMarker, partnerMarker] = myDmuP5TrioMarkerPairs[index];
+    items.push({ id: plan.subjectId, marker: primaryMarker });
+    items.push({ id: plan.partnerId, marker: partnerMarker });
+  });
+  const signature = items.map((item) => `${item.id}:${item.marker}`).join(',');
+  return { items, signature };
+};
+
+function myDmuSyncP5TrioMarks(data, source = 'trio') {
+  if (data.myDmuPhase !== 'p5')
+    return true;
+  const trio = myDmuEnsureP5State(data).trio;
+  if (trio.active !== true)
+    return true;
+  if (typeof trio.expireAt === 'number' && Date.now() >= trio.expireAt) {
+    myDmuFinishP5Trio(data, 'stars-expire');
+    return true;
+  }
+  if (!myDmuMarkConfigured(data, myDmuP5TrioOwnerKey))
+    return true;
+  const pending = myDmuTaskLifecycleState(data)?.markOutput?.pending;
+  if (pending !== undefined) {
+    const resume = () => myDmuSyncP5TrioMarks(data, source);
+    return myDmuAfterOutput(data, pending, resume, resume);
+  }
+  const tokens = myDmuParseP5TrioSubjects(data);
+  if (tokens.length === 0) {
+    const currentOwned = myDmuOwnedMarkItems(data, [myDmuP5TrioOwnerKey]);
+    if (currentOwned.length === 0) {
+      trio.appliedSignature = '';
+      return true;
+    }
+    return myDmuAfterOutput(
+      data,
+      myDmuClearMarkQueue(data, currentOwned, `绝妖星 P5 三星清空主体清标 ${source}`),
+      () => {
+        trio.appliedSignature = '';
+        return true;
+      },
+    );
+  }
+  if (trio.invalidInitialBurst === true)
+    return true;
+  if (!myDmuTryLatchP5TrioGroups(data))
+    return false;
+  if (!myDmuMarkEnabled(data, myDmuP5TrioOwnerKey))
+    return false;
+  const plan = myDmuBuildP5TrioMarkPlan(data);
+  if (plan === undefined)
+    return false;
+
+  const currentOwned = myDmuOwnedMarkItems(data, [myDmuP5TrioOwnerKey]);
+  const currentByActor = new Map(currentOwned.map((item) => [myDmuMarkActorKey(item.id), item.marker]));
+  const desiredByActor = new Map(plan.items.map((item) => [myDmuMarkActorKey(item.id), item.marker]));
+  const staleOwned = currentOwned.filter((item) =>
+    desiredByActor.get(myDmuMarkActorKey(item.id)) !== item.marker);
+  const alreadySynced = staleOwned.length === 0 &&
+    plan.items.every((item) => currentByActor.get(myDmuMarkActorKey(item.id)) === item.marker);
+  if (alreadySynced) {
+    trio.appliedSignature = plan.signature;
+    return true;
+  }
+
+  if (staleOwned.length > 0) {
+    return myDmuAfterOutput(
+      data,
+      myDmuClearMarkQueue(data, staleOwned, `绝妖星 P5 三星更新清旧标 ${source}`),
+      () => myDmuSyncP5TrioMarks(data, `${source}:after-clear`),
+    );
+  }
+  if (plan.items.length === 0) {
+    trio.appliedSignature = '';
+    return true;
+  }
+  if (!myDmuMarkEnabled(data, myDmuP5TrioOwnerKey))
+    return false;
+  return myDmuAfterOutput(
+    data,
+    myDmuMarkQueue(data, plan.items, `绝妖星 P5 三星同组标记 ${source}`, myDmuP5TrioOwnerKey),
+    () => {
+      trio.appliedSignature = plan.signature;
+      return true;
+    },
+  );
+}
+
+const myDmuRecordP5TrioBuff = (data, matches) => {
+  const state = myDmuEnsureP5State(data);
+  const effectId = matches.effectId?.toString().toUpperCase();
+  const element = myDmuP5TrioBuffs[effectId];
+  if (element === undefined)
+    return;
+  const key = matches.targetId ?? matches.target;
+  if (key === undefined)
+    return;
+  const actorId = myDmuNormalizeActorId(matches.targetId);
+  if (!state.trioBuffs.some((entry) => entry.key === key && entry.element === element)) {
+    state.trioBuffs.push({
+      key: key,
+      id: actorId,
+      name: matches.target,
+      element: element,
+    });
+  }
+  const trio = state.trio;
+  if (trio.active === true && actorId !== undefined) {
+    const eventAt = myDmuEventMilliseconds(matches);
+    if (trio.firstBuffAt === undefined)
+      trio.firstBuffAt = eventAt;
+    if (Math.abs(eventAt - trio.firstBuffAt) <= myDmuP5TrioInitialBuffWindowMs) {
+      const rec = trio.initialBuffsByActor[actorId] ??= {
+        id: actorId,
+        name: matches.target,
+        elements: [],
+      };
+      if (typeof matches.target === 'string' && matches.target !== '')
+        rec.name = matches.target;
+      if (!rec.elements.includes(element))
+        rec.elements.push(element);
+
+      if (trio.groups !== undefined) {
+        const evaluated = myDmuEvaluateP5TrioInitialBuckets(data);
+        if (evaluated.status === 'conflict') {
+          trio.invalidInitialBurst = true;
+          trio.groups = undefined;
+          trio.groupByActor = undefined;
+          trio.appliedSignature = undefined;
+          myDmuCancelOwnedTask(data, 'retry:p5-trio-mark');
+          myDmuClearP5TrioMarks(data, 'invalid-initial-burst');
+        }
+        return;
+      }
+
+      if (myDmuTryLatchP5TrioGroups(data) && myDmuMarkConfigured(data, myDmuP5TrioOwnerKey)) {
+        myDmuRetryAction(data, 'p5-trio-mark', () =>
+          myDmuSyncP5TrioMarks(data, 'trio-buff'), 12, 250);
+      } else if (trio.invalidInitialBurst === true) {
+        myDmuCancelOwnedTask(data, 'retry:p5-trio-mark');
+        myDmuClearP5TrioMarks(data, 'invalid-initial-burst');
+      } else if (myDmuMarkConfigured(data, myDmuP5TrioOwnerKey)) {
+        myDmuRetryAction(data, 'p5-trio-mark', () =>
+          myDmuSyncP5TrioMarks(data, 'trio-buff'), 12, 250);
+      }
+    }
+  }
+};
+
+const myDmuP5TrioTowerPosition = (matches) => {
+  const x = myDmuNumber(matches.pairPosX) ?? myDmuNumber(matches.x);
+  const y = myDmuNumber(matches.pairPosY) ?? myDmuNumber(matches.y) ?? myDmuNumber(matches.z);
+  if (x === undefined || y === undefined)
+    return undefined;
+  const centers = [
+    { position: '左上', x: 93, y: 96 },
+    { position: '右上', x: 107, y: 96 },
+    { position: '下', x: 100, y: 109 },
+  ];
+  centers.sort((left, right) => {
+    const leftDistance = (x - left.x) ** 2 + (y - left.y) ** 2;
+    const rightDistance = (x - right.x) ** 2 + (y - right.y) ** 2;
+    return leftDistance - rightDistance;
+  });
+  return centers[0]?.position;
+};
+
+const myDmuRecordP5TrioTower = (data, matches) => {
+  const state = myDmuEnsureP5State(data);
+  const bNpcId = matches.pairBNpcID?.toString().toUpperCase() ?? matches.bNpcId?.toString().toUpperCase();
+  const element = myDmuP5TrioTowerElements[bNpcId];
+  const position = myDmuP5TrioTowerPosition(matches);
+  const key = matches.id ?? matches.pairId ?? `${bNpcId}:${matches.pairPosX ?? matches.x}:${matches.pairPosY ?? matches.y}`;
+  if (element === undefined || position === undefined) {
+    myDmuActLog('P5 三星塔资料不足', matches);
+    return;
+  }
+  if (state.trioTowers.some((entry) => entry.key === key))
+    return;
+  state.trioTowers.push({
+    key: key,
+    element: element,
+    position: position,
+  });
+};
+
+const myDmuP5TrioGroups = (data) => {
+  const state = myDmuEnsureP5State(data);
+  const groups = Object.fromEntries(myDmuP5TrioPositions.map((position) => [position, []]));
+  for (const tower of state.trioTowers) {
+    groups[tower.position] ??= [];
+    groups[tower.position].push(tower);
+  }
+  for (const towers of Object.values(groups))
+    towers.sort((left, right) => left.element.localeCompare(right.element, 'zh-Hans') || left.key.localeCompare(right.key));
+  return groups;
+};
+
+const myDmuP5NextTrioPosition = (position) => {
+  const index = myDmuP5TrioPositions.indexOf(position);
+  if (index < 0)
+    return undefined;
+  return myDmuP5TrioPositions[(index + 1) % myDmuP5TrioPositions.length];
+};
+
+const myDmuP5TrioOwnBuff = (data) => {
+  const state = myDmuEnsureP5State(data);
+  return state.trioBuffs.find((entry) =>
+    entry.name === data.me ||
+    entry.id === myDmuNormalizeActorId(data.myId) ||
+    entry.id === myDmuNormalizeActorId(data.myHexId));
+};
+
+const myDmuP5TrioText = (position, element, count) => `${position}找${element}${count}`;
+
+const myDmuP5TrioOwnText = (data) => {
+  const state = myDmuEnsureP5State(data);
+  if (state.trioFirstAnnounced || state.trioCount >= 3)
+    return undefined;
+  const ownBuff = myDmuP5TrioOwnBuff(data);
+  if (ownBuff === undefined) {
+    state.trioIdle = true;
+    state.trioCount = 1;
+    state.trioFirstAnnounced = true;
+    return '闲人';
+  }
+  const groups = myDmuP5TrioGroups(data);
+  const basePosition = myDmuP5TrioPositions.find((position) =>
+    groups[position]?.some((tower) => tower.element === ownBuff.element));
+  if (basePosition === undefined) {
+    myDmuActLog('P5 三星找不到自己元素塔', { element: ownBuff.element, towers: state.trioTowers });
+    return undefined;
+  }
+  const firstPosition = myDmuP5NextTrioPosition(basePosition);
+  const secondPosition = myDmuP5NextTrioPosition(firstPosition);
+  const thirdPosition = myDmuP5NextTrioPosition(secondPosition);
+  if (firstPosition === undefined || secondPosition === undefined || thirdPosition === undefined)
+    return undefined;
+  state.trioPending = [
+    myDmuP5TrioText(secondPosition, groups[secondPosition]?.[0]?.element ?? ownBuff.element, 2),
+    myDmuP5TrioText(thirdPosition, groups[thirdPosition]?.[0]?.element ?? ownBuff.element, 3),
+  ];
+  state.trioCount = 1;
+  state.trioFirstAnnounced = true;
+  return myDmuP5TrioText(firstPosition, groups[firstPosition]?.[0]?.element ?? ownBuff.element, 1);
+};
+
+const myDmuP5TrioNextText = (data) => {
+  const state = myDmuEnsureP5State(data);
+  if (state.trioIdle)
+    return undefined;
+  const text = state.trioPending.shift();
+  if (text === undefined)
+    return undefined;
+  state.trioCount++;
+  return text;
+};
+
+const myDmuP5TrioChoiceText = (data, matches) => {
+  const action = matches.id?.toString().toUpperCase() === 'C24E' ? '钢铁' : '月环';
+  const next = myDmuP5TrioNextText(data);
+  return next === undefined ? action : `${action}，${next}`;
+};
+
+const myDmuRecordP5TrioLitTower = (data, matches) => {
+  const state = myDmuEnsureP5State(data);
+  const key = matches.id ?? matches.param5 ?? matches.param6 ?? matches.sourceId ?? matches.targetId;
+  if (key === undefined)
+    return;
+  if (!state.trioLitTowers.includes(key))
+    state.trioLitTowers.push(key);
+};
+
+const myDmuP5TrioIdleTowerText = (data) => {
+  const state = myDmuEnsureP5State(data);
+  if (!state.trioIdle || state.trioLitTowers.length < 2)
+    return undefined;
+  const lit = new Set(state.trioLitTowers);
+  const groups = myDmuP5TrioGroups(data);
+  for (const position of myDmuP5TrioPositions) {
+    const towers = groups[position] ?? [];
+    const litTowers = towers.filter((tower) => lit.has(tower.key));
+    if (litTowers.length >= 2) {
+      state.trioLitTowers = [];
+      return myDmuP5TrioText(position, litTowers[0]?.element ?? towers[0]?.element ?? '塔', 2);
+    }
+  }
+  myDmuActLog('P5 三星闲人亮塔无法匹配', { lit: state.trioLitTowers, towers: state.trioTowers });
+  return undefined;
+};
+
+const myDmuP5MagicHitText = (data) => {
+  const state = myDmuEnsureP5State(data);
+  const expectedHits = myDmuP5MagicHitSequence[state.magicHitCount];
+  if (expectedHits === undefined)
+    return undefined;
+  state.magicHitCount++;
+  return expectedHits <= 1 ? '打完了' : `还有${expectedHits - 1}下`;
+};
+
+const myDmuP5SoftEnrageStopText = (data) => {
+  const state = myDmuEnsureP5State(data);
+  state.softEnrageStep++;
+  return state.softEnrageStep >= 4 ? '结束' : '停';
+};
+
+const myDmuRecordP5CrowdHoly = (data, matches) => {
+  const state = myDmuEnsureP5State(data);
+  if (state.symphonyCrowdTargets.length >= 6) {
+    state.symphonyCrowdTargets = [];
+    state.symphonyCrowdLastSize = 0;
+  }
+
+  const key = matches.targetId ?? matches.target;
+  if (key === undefined)
+    return;
+  if (state.symphonyCrowdTargets.some((item) => item.key === key || item.name === matches.target))
+    return;
+  state.symphonyCrowdTargets.push({
+    key: key,
+    name: matches.target,
+  });
+};
+
+const myDmuP5CrowdHolyText = (data) => {
+  if (data.role === 'tank')
+    return undefined;
+
+  const state = myDmuEnsureP5State(data);
+  const size = state.symphonyCrowdTargets.length;
+  if (state.symphonyCrowdLastSize === size)
+    return undefined;
+  if (size !== 3 && size !== 6)
+    return undefined;
+
+  state.symphonyCrowdLastSize = size;
+  if (size === 6)
+    return '躲开大圈';
+
+  const onYou = state.symphonyCrowdTargets.some((item) => item.name === data.me);
+  return onYou ? '后退' : '原地不动';
+};
+
+const myDmuP5MitigationTimelineTriggers = myDmuP5Mitigations.map((entry) => ({
+  id: `绝妖星 P5 减伤 ${entry.id}`,
+  regex: new RegExp(`^绝妖星 P5 减伤 ${entry.id}$`),
+  beforeSeconds: 5,
+  durationSeconds: 5,
+  suppressSeconds: 1,
+  condition: (data) => myDmuBooleanConfig(data, 'MyDMU_P5MitigationAlert', true),
+  run: (data) => myDmuDoTextCommand(data, myDmuP5MitigationText(entry)),
+}));
+
+const myDmuP5MagicPrepareTimelineTrigger = {
+  id: '绝妖星 P5 魔击准备',
+  regex: /^魔击 (?<hit>1|4|6|8)$/,
+  beforeSeconds: 2,
+  durationSeconds: 3,
+  condition: (data) => myDmuP5CalloutEnabled(data),
+  infoText: (data, matches) => {
+    if (!myDmuP5CalloutEnabled(data))
+      return undefined;
+    const count = { 1: 3, 4: 2, 6: 2, 8: 3 }[matches.hit];
+    return myDmuCacheSpeech(data, 'p5MagicPrepare', count === undefined ? undefined : `准备平A（${count}次）`);
+  },
+  tts: null,
+  soundVolume: 0,
+  run: (data) => myDmuSpeakCached(data, 'p5MagicPrepare'),
+};
+
+const myDmuP5Triggers = [
+  {
+    id: '绝妖星 P5 学者扩散盾',
+    type: 'StartsUsing',
+    netRegex: { id: 'C24A', capture: false },
+    condition: (data) => data.myDmuPhase === 'p4',
+    preRun: (data) => data.myDmuP4.flutteringUltimateCount++,
+    delaySeconds: 9.1,
+    durationSeconds: 5,
+    suppressSeconds: 10,
+    infoText: (data) => {
+      if (
+        data.myDmuP4.flutteringUltimateCount !== 2 ||
+        data.job !== 'SCH' ||
+        !myDmuBooleanConfig(data, 'MyDMU_P5MitigationAlert', true)
+      )
+        return undefined;
+      return myDmuCacheSpeech(data, 'p5ScholarShield', '扩散盾');
+    },
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5ScholarShield'),
+  },
+  {
+    id: '绝妖星 P5 连续究极文字',
+    type: 'StartsUsing',
+    netRegex: { id: 'BB40', capture: false },
+    condition: (data) => myDmuP5CalloutEnabled(data),
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    infoText: (data) => myDmuP5CalloutEnabled(data) ? myDmuCacheSpeech(data, 'p5Ultima', 'AOE ×4') : undefined,
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5Ultima'),
+  },
+  {
+    id: '绝妖星 P5 癫狂交响曲八方',
+    type: 'StartsUsing',
+    netRegex: { id: 'BB50', capture: false },
+    condition: (data) => myDmuP5CalloutEnabled(data),
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    infoText: (data) => {
+      const text = myDmuP5SymphonySpreadText(data);
+      if (text === undefined && data.myDmuSpeech !== undefined)
+        delete data.myDmuSpeech.p5SymphonySpread;
+      return myDmuCacheSpeech(data, 'p5SymphonySpread', text);
+    },
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5SymphonySpread'),
+  },
+  {
+    id: '绝妖星 P5 癫狂交响曲死刑',
+    type: 'GainsEffect',
+    netRegex: { effectId: Object.keys(myDmuP5SymphonyBuffs), capture: true },
+    condition: (data, matches) => myDmuP5CalloutEnabled(data) && matches.target === data.me,
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    infoText: (data, matches) =>
+      myDmuCacheSpeech(data, 'p5SymphonyTankbuster', myDmuP5SymphonyInfo(matches.effectId)?.initial),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5SymphonyTankbuster'),
+  },
+  {
+    id: '绝妖星 P5 癫狂交响曲后续',
+    type: 'GainsEffect',
+    netRegex: { effectId: Object.keys(myDmuP5SymphonyBuffs), capture: true },
+    condition: (data, matches) => myDmuP5CalloutEnabled(data) && matches.target === data.me,
+    delaySeconds: 2.8,
+    durationSeconds: 3,
+    suppressSeconds: 1,
+    infoText: (data, matches) =>
+      myDmuCacheSpeech(data, 'p5SymphonyFollowup', myDmuP5SymphonyInfo(matches.effectId)?.followup),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5SymphonyFollowup'),
+  },
+  {
+    id: '绝妖星 P5 人群神圣',
+    type: 'Ability',
+    netRegex: { id: 'BB54', capture: true },
+    condition: (data) => myDmuP5CalloutEnabled(data),
+    preRun: (data, matches) => myDmuRecordP5CrowdHoly(data, matches),
+    durationSeconds: 4,
+    infoText: (data) => myDmuCacheSpeech(data, 'p5CrowdHoly', myDmuP5CrowdHolyText(data)),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5CrowdHoly'),
+  },
+  {
+    id: '绝妖星 P5 洪水方向',
+    type: 'StartsUsingExtra',
+    netRegex: { id: 'C183', capture: true },
+    condition: (data) => myDmuP5CalloutEnabled(data),
+    preRun: (data, matches) => myDmuRecordP5Flood(data, matches),
+    durationSeconds: 7,
+    infoText: (data) => myDmuCacheSpeech(data, 'p5Flood', myDmuP5FloodText(data)),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5Flood'),
+  },
+  {
+    id: '绝妖星 P5 三星究极清标',
+    type: 'StartsUsing',
+    netRegex: { id: 'BB40', capture: false },
+    condition: (data) => data.myDmuPhase === 'p5',
+    run: (data) => myDmuFinishP5Trio(data, 'ultima-bb40'),
+  },
+  {
+    id: '绝妖星 P5 三星状态重置',
+    type: 'StartsUsing',
+    netRegex: { id: 'BB42', capture: false },
+    condition: (data) => data.myDmuPhase === 'p5',
+    run: (data) => myDmuResetP5Trio(data),
+  },
+  {
+    id: '绝妖星 P5 三星塔记录',
+    type: 'CombatantMemory',
+    netRegex: {
+      change: 'Add',
+      pair: [{ key: 'BNpcID', value: Object.keys(myDmuP5TrioTowerElements) }],
+      capture: true,
+    },
+    condition: (data) => data.myDmuPhase === 'p5',
+    preRun: (data, matches) => myDmuRecordP5TrioTower(data, matches),
+  },
+  {
+    id: '绝妖星 P5 三星Buff记录',
+    type: 'GainsEffect',
+    netRegex: { effectId: Object.keys(myDmuP5TrioBuffs), capture: true },
+    condition: (data) => data.myDmuPhase === 'p5',
+    preRun: (data, matches) => myDmuRecordP5TrioBuff(data, matches),
+  },
+  {
+    id: '绝妖星 P5 三星行动',
+    type: 'GainsEffect',
+    netRegex: { effectId: Object.keys(myDmuP5TrioBuffs), capture: true },
+    condition: (data) => myDmuP5CalloutEnabled(data),
+    delaySeconds: 0.5,
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    infoText: (data) => myDmuCacheSpeech(data, 'p5TrioFirst', myDmuP5TrioOwnText(data)),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5TrioFirst'),
+  },
+  {
+    id: '绝妖星 P5 三星钢月',
+    type: 'StartsUsing',
+    netRegex: { id: ['C24E', 'C24F'], capture: true },
+    condition: (data) => myDmuP5CalloutEnabled(data),
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    infoText: (data, matches) =>
+      myDmuCacheSpeech(data, `p5TrioChoice${matches.id}`, myDmuP5TrioChoiceText(data, matches)),
+    tts: null,
+    soundVolume: 0,
+    run: (data, matches) => myDmuSpeakCached(data, `p5TrioChoice${matches.id}`),
+  },
+  {
+    id: '绝妖星 P5 三星亮塔收集',
+    type: 'ActorControlExtra',
+    netRegex: { category: '019D', param1: '10', param2: '20', param3: '0', param4: '0', capture: true },
+    condition: (data) => data.myDmuPhase === 'p5',
+    preRun: (data, matches) => myDmuRecordP5TrioLitTower(data, matches),
+  },
+  {
+    id: '绝妖星 P5 三星闲人塔',
+    type: 'ActorControlExtra',
+    netRegex: { category: '019D', param1: '10', param2: '20', param3: '0', param4: '0', capture: false },
+    condition: (data) => myDmuP5CalloutEnabled(data),
+    delaySeconds: 0.2,
+    durationSeconds: 5,
+    suppressSeconds: 1,
+    infoText: (data) => myDmuCacheSpeech(data, 'p5TrioIdleTower', myDmuP5TrioIdleTowerText(data)),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5TrioIdleTower'),
+  },
+  {
+    id: '绝妖星 P5 魔击计数',
+    type: 'Ability',
+    // C652 is the windup. C654 targetIndex=0 is the actual impact (~0.8s later).
+    netRegex: { id: 'C654', targetIndex: '0', capture: false },
+    condition: (data) => myDmuP5CalloutEnabled(data),
+    durationSeconds: 3,
+    suppressSeconds: 1,
+    infoText: (data) => myDmuCacheSpeech(data, 'p5MagicHit', myDmuP5MagicHitText(data)),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5MagicHit'),
+  },
+  {
+    id: '绝妖星 P5 软狂暴集合',
+    type: 'StartsUsing',
+    netRegex: { id: 'BB35', capture: false },
+    condition: (data) => myDmuP5CalloutEnabled(data),
+    countdownSeconds: 9.7,
+    durationSeconds: 5,
+    alertText: (data) => myDmuCacheSpeech(data, 'p5SoftEnrageStack', '软狂暴集合'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5SoftEnrageStack'),
+  },
+  {
+    id: '绝妖星 P5 软狂暴走',
+    type: 'StartsUsing',
+    netRegex: { id: 'BB38', capture: false },
+    condition: (data) => myDmuP5CalloutEnabled(data),
+    countdownSeconds: 4.7,
+    durationSeconds: 3,
+    alertText: (data) => myDmuCacheSpeech(data, 'p5SoftEnrageMove', '走'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5SoftEnrageMove'),
+  },
+  {
+    id: '绝妖星 P5 软狂暴停',
+    type: 'StartsUsing',
+    netRegex: { id: 'BB38', capture: false },
+    condition: (data) => myDmuP5CalloutEnabled(data),
+    delaySeconds: 4.7,
+    durationSeconds: 3,
+    infoText: (data) => myDmuCacheSpeech(data, 'p5SoftEnrageStop', myDmuP5SoftEnrageStopText(data)),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5SoftEnrageStop'),
+  },
+  {
+    id: '绝妖星 P5 狂暴',
+    type: 'StartsUsing',
+    netRegex: { id: 'BB3A', capture: true },
+    condition: (data) => myDmuP5CalloutEnabled(data),
+    countdownSeconds: (_data, matches) => myDmuNumber(matches.castTime),
+    durationSeconds: (_data, matches) => myDmuNumber(matches.castTime) ?? 5,
+    infoText: (data) => myDmuCacheSpeech(data, 'p5Enrage', '狂暴'),
+    tts: null,
+    soundVolume: 0,
+    run: (data) => myDmuSpeakCached(data, 'p5Enrage'),
+  },
+];
+
+// 阶段切换与开场状态
+
+const myDmuPhaseStarts = {
+  C403: 'p1',
+  C24C: 'p2',
+  C3F7: 'p3',
+  C2DC: 'p4',
+  BB40: 'p5',
+};
+
+const myDmuInitState = () => {
+  const previous = myDmuTaskLifecycleRegistry.currentData;
+  if (previous !== undefined)
+    myDmuBeginLifecycleCleanup(previous, 'pull-replaced');
+  const data = {
+    myDmuPhase: 'p1',
+    myDmuSpeech: {},
+    myDmuMarkState: myDmuNewMarkState(),
+  };
+  myDmuResetP1(data);
+  myDmuResetP2(data);
+  myDmuResetP3(data);
+  myDmuResetP4(data);
+  myDmuResetP5(data);
+  myDmuStartTaskGeneration(data, 'pull-init');
+  myDmuRegisterLifecycleListeners();
+  return data;
+};
+
+const myDmuPhaseResets = {
+  p1: myDmuResetP1,
+  p2: myDmuResetP2,
+  p3: myDmuResetP3,
+  p4: myDmuResetP4,
+  p5: myDmuResetP5,
+};
+
+const myDmuPhaseTrigger = {
+  id: '绝妖星 阶段追踪',
+  type: 'StartsUsing',
+  netRegex: { id: Object.keys(myDmuPhaseStarts), capture: true },
+  run: (data, matches) => {
+    const nextPhase = myDmuPhaseStarts[matches.id];
+    if (nextPhase === undefined)
+      return;
+    // C403/C24C/BB40 recur inside their phases. Only the first entrance resets progress.
+    if (nextPhase === data.myDmuPhase && (data.myDmuPhaseEntrySeen || nextPhase === 'p5'))
+      return;
+    data.myDmuPhaseEntrySeen = true;
+    if (data.myDmuPhase === 'p4' && nextPhase !== 'p4')
+      myDmuCancelP4Timers(data);
+    if (data.myDmuPhase === 'p5' && nextPhase !== 'p5')
+      myDmuCancelP5TrioTimers(data);
+    const previousPhase = data.myDmuPhase;
+    myDmuStartTaskGeneration(data, `phase:${previousPhase}->${nextPhase}`);
+    data.myDmuPhase = nextPhase;
+    myDmuPhaseResets[nextPhase](data);
+    if (nextPhase === 'p1') {
+      data.myDmuSpeech = {};
+      myDmuClearOpeningMarks(data);
+    } else {
+      myDmuClearMarks(data);
+    }
+  },
+};
+
+// 按原顺序注册事件，保证收集、判定和兜底的先后关系。
+
 Options.Triggers.push({
   id: 'MyDancingMadUltimate',
   zoneId: 1363,
@@ -4191,1687 +6971,18 @@ Options.Triggers.push({
     ...myDmuP2TowerTimelineTriggers,
     ...myDmuP5MitigationTimelineTriggers,
     myDmuP3MahjongFallbackTimelineTrigger,
-    {
-      id: '绝妖星 P5 魔击准备',
-      regex: /^魔击 (?<hit>1|4|6|8)$/,
-      beforeSeconds: 2,
-      durationSeconds: 3,
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      infoText: (data, matches) => {
-        if (!myDmuP5CalloutEnabled(data))
-          return undefined;
-        const count = { 1: 3, 4: 2, 6: 2, 8: 3 }[matches.hit];
-        return myDmuCacheSpeech(data, 'p5MagicPrepare', count === undefined ? undefined : `准备平A（${count}次）`);
-      },
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5MagicPrepare'),
-    },
+    myDmuP5MagicPrepareTimelineTrigger,
   ],
   triggers: [
-    {
-      id: '绝妖星 P1 神像实体类型',
-      type: 'CombatantMemory',
-      netRegex: { change: 'Add', pair: [{ key: 'BNpcID', value: Object.keys(myDmuP1StatueActions) }], capture: true },
-      run: (_data, matches) => {
-        const actorId = myDmuNormalizeActorId(matches.id);
-        const action = myDmuP1StatueActions[matches.pairBNpcID];
-        if (actorId === undefined || action === undefined)
-          return;
-        myDmuP1StatueIds.set(actorId, action);
-        if (myDmuP1StatueIds.size > 32)
-          myDmuP1StatueIds.delete(myDmuP1StatueIds.keys().next().value);
-      },
-    },
-    {
-      id: '绝妖星 P1 神像实体移除',
-      type: 'CombatantMemory',
-      netRegex: { change: 'Remove', capture: true },
-      run: (_data, matches) => myDmuP1StatueIds.delete(myDmuNormalizeActorId(matches.id)),
-    },
-    {
-      id: '绝妖星 P1 神像行动',
-      type: 'ActorControlExtra',
-      netRegex: { category: '019D', param1: '40', param2: '80', capture: true },
-      condition: (data) => myDmuP1CalloutEnabled(data),
-      durationSeconds: (_data, matches) =>
-        myDmuP1StatueIds.get(myDmuNormalizeActorId(matches.id))?.includes('神像') ? 10 : 5,
-      countdownSeconds: (_data, matches) =>
-        myDmuP1StatueIds.get(myDmuNormalizeActorId(matches.id))?.includes('神像') ? 10 : undefined,
-      alertText: (data, matches) => myDmuP1CalloutEnabled(data)
-        ? myDmuCacheSpeech(data, 'p1Statue', myDmuP1StatueIds.get(myDmuNormalizeActorId(matches.id))) : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p1Statue'),
-    },
-    {
-      id: '绝妖星 P1 冰雷读条记录',
-      type: 'StartsUsing',
-      netRegex: { id: Object.keys(myDmuP4MagicStorageLabels), capture: true },
-      condition: (data) => data.myDmuPhase === 'p1',
-      preRun: (data, matches) => myDmuRecordVisibleSpell(data.myDmuP1Magic ??= {}, matches),
-    },
-    {
-      id: '绝妖星 P1 真假冰雷文字',
-      type: 'StartsUsing',
-      netRegex: { id: 'BA94', capture: true },
-      condition: (data) => myDmuP1CalloutEnabled(data) && data.myDmuP1GravenCount === 1,
-      delaySeconds: 0.3,
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      infoText: myDmuP1IceThunderText,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p1IceThunder'),
-    },
-    {
-      id: '绝妖星 阶段追踪',
-      type: 'StartsUsing',
-      netRegex: { id: Object.keys(myDmuPhaseStarts), capture: true },
-      run: (data, matches) => {
-        const nextPhase = myDmuPhaseStarts[matches.id];
-        if (nextPhase === undefined)
-          return;
-        // C403/C24C/BB40 recur inside their phases. Only the first entrance resets progress.
-        if (nextPhase === data.myDmuPhase && (data.myDmuPhaseEntrySeen || nextPhase === 'p5'))
-          return;
-        data.myDmuPhaseEntrySeen = true;
-        if (data.myDmuPhase === 'p4' && nextPhase !== 'p4')
-          myDmuCancelP4Timers(data);
-        const previousPhase = data.myDmuPhase;
-        myDmuStartTaskGeneration(data, `phase:${previousPhase}->${nextPhase}`);
-        data.myDmuPhase = nextPhase;
-        if (data.myDmuPhase === 'p1') {
-          myDmuResetP1(data);
-          myDmuClearMarks(data);
-        } else if (data.myDmuPhase === 'p2') {
-          myDmuResetP2(data);
-          myDmuClearMarks(data);
-        } else if (data.myDmuPhase === 'p3') {
-          myDmuResetP3Mahjong(data);
-          myDmuResetP3Targets(data);
-          data.myDmuP3FirewallTargetKind = undefined;
-          data.myDmuP3Mud = undefined;
-          myDmuClearMarks(data);
-        } else if (data.myDmuPhase === 'p4') {
-          myDmuResetP4(data);
-          myDmuClearMarks(data);
-        } else if (data.myDmuPhase === 'p5') {
-          myDmuResetP5(data);
-          myDmuClearMarks(data);
-        }
-      },
-    },
-    {
-      id: '绝妖星 P1 神像计数',
-      type: 'StartsUsing',
-      netRegex: { id: 'BCF2', capture: false },
-      condition: (data) => data.myDmuPhase === 'p1',
-      run: (data) => {
-        data.myDmuP1GravenCount++;
-        if (data.myDmuP1GravenCount === 2)
-          data.myDmuP1Stage = 'graven2';
-        else if (data.myDmuP1GravenCount >= 3)
-          data.myDmuP1Stage = 'graven3';
-      },
-    },
-    {
-      id: '绝妖星 P1 恶狠狠毁荡',
-      type: 'StartsUsing',
-      netRegex: { id: 'C403', capture: true },
-      condition: (data) => data.myDmuPhase === 'p1' &&
-        myDmuP1CalloutEnabled(data) && data.role === 'tank',
-      durationSeconds: 5,
-      alertText: (data) => myDmuP1CalloutEnabled(data) && data.role === 'tank'
-        ? myDmuCacheSpeech(data, 'p1ManaCharge', '死刑换T')
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p1ManaCharge'),
-    },
-    {
-      id: '绝妖星 P1 踩踏进入神像3',
-      type: 'StartsUsing',
-      netRegex: { id: 'BAB9', capture: false },
-      condition: (data) => data.myDmuPhase === 'p1',
-      run: (data) => data.myDmuP1Stage = 'graven3',
-    },
-    {
-      id: '绝妖星 P1 真假头标记录',
-      type: 'HeadMarker',
-      netRegex: {
-        id: [
-          myDmuP1Headmarkers.fakeFire,
-          myDmuP1Headmarkers.trueFire,
-          myDmuP1Headmarkers.fakeIce,
-          myDmuP1Headmarkers.trueIce,
-          myDmuP1Headmarkers.fakeThunder,
-          myDmuP1Headmarkers.trueThunder,
-        ],
-        capture: true,
-      },
-      condition: (data) => data.myDmuPhase === 'p1',
-      preRun: (data, matches) => myDmuP1RecordFakeHeadmarker(data, matches.id),
-    },
-    {
-      id: '绝妖星 P1 第一组连线',
-      type: 'Tether',
-      netRegex: { id: '002D', capture: true },
-      condition: (data) => data.myDmuPhase === 'p1' && data.myDmuP1GravenCount === 1 &&
-        myDmuP1CalloutEnabled(data),
-      preRun: (data, matches) => myDmuP1RecordUniqueName(data.myDmuP1Tethers, matches.target),
-      delaySeconds: 0.5,
-      durationSeconds: 6,
-      infoText: (data) => {
-        if (!myDmuP1CalloutEnabled(data))
-          return;
-        if (data.myDmuP1Tethers.length === 0)
-          return;
-        const onYou = data.myDmuP1Tethers.includes(data.me);
-        data.myDmuP1FirstTethered = onYou;
-        return myDmuCacheSpeech(data, 'p1FirstTether', onYou ? '击退' : '无');
-      },
-      tts: null,
-      soundVolume: 0,
-      run: (data) => {
-        if (myDmuSpeakCached(data, 'p1FirstTether') !== undefined)
-          data.myDmuP1Tethers = [];
-      },
-    },
-    {
-      id: '绝妖星 P1 连环环陷阱收集',
-      type: 'GainsEffect',
-      netRegex: { effectId: myDmuP1PoisonBuff, capture: true },
-      condition: (data) => data.myDmuPhase === 'p1',
-      preRun: (data, matches) => {
-        myDmuCancelScheduledClearMarks(data, 'p1Poison');
-        myDmuP1RecordUniqueName(data.myDmuP1PoisonTargets, matches.target);
-        data.myDmuP1PoisonTargetIds[matches.target] = matches.targetId;
-        data.myDmuP1PoisonDurations[matches.target] = myDmuNumber(matches.duration) ?? 3.5;
-        myDmuApplyP1PoisonMarkers(data);
-      },
-    },
-    {
-      id: '绝妖星 P1 连环环陷阱移除',
-      type: 'LosesEffect',
-      netRegex: { effectId: myDmuP1PoisonBuff, capture: true },
-      condition: (data) => data.myDmuPhase === 'p1',
-      preRun: (data, matches) => {
-        data.myDmuP1PoisonTargets = data.myDmuP1PoisonTargets.filter((name) => name !== matches.target);
-        delete data.myDmuP1PoisonTargetIds[matches.target];
-        delete data.myDmuP1PoisonDurations[matches.target];
-        data.myDmuP1PoisonMarkerSignature = undefined;
-        if (data.myDmuP1PoisonTargets.length === 0 && myDmuMarkConfigured(data, 'MyDMU_P1PoisonMarkV3'))
-          myDmuScheduleClearMarks(data, 'p1Poison', 1.2, (data) =>
-            data.myDmuP1PoisonTargets.length === 0 && myDmuMarkConfigured(data, 'MyDMU_P1PoisonMarkV3'));
-      },
-    },
-    {
-      id: '绝妖星 P1 5078锁链标点兜底',
-      type: 'StartsUsing',
-      netRegex: { id: ['BAA2', 'BAA3'], capture: false },
-      condition: (data) => data.myDmuPhase === 'p1',
-      suppressSeconds: 1,
-      run: (data) => myDmuRetryAction(
-        data,
-        'p1-poison-markers',
-        () => myDmuApplyP1PoisonMarkers(data, true),
-        6,
-        250,
-      ),
-    },
-    {
-      id: '绝妖星 P1 连环环陷阱预兆',
-      type: 'GainsEffect',
-      netRegex: { effectId: myDmuP1PoisonBuff, capture: true },
-      condition: (data) => data.myDmuPhase === 'p1' && myDmuP1CalloutEnabled(data),
-      delaySeconds: (_data, matches) => Math.max((myDmuNumber(matches.duration) ?? 0) - 3.5, 0),
-      durationSeconds: 3.5,
-      suppressSeconds: 1,
-      alarmText: (data) => myDmuP1CalloutEnabled(data) &&
-        data.myDmuP1PoisonTargets.includes(data.me)
-        ? myDmuCacheSpeech(data, 'p1Poison', '传毒出去')
-        : undefined,
-      alertText: (data) => myDmuP1CalloutEnabled(data) &&
-        !data.myDmuP1PoisonTargets.includes(data.me)
-        ? myDmuCacheSpeech(data, 'p1Poison', '吃毒')
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p1Poison'),
-    },
-    {
-      id: '绝妖星 P1 分摊分散头标',
-      type: 'HeadMarker',
-      netRegex: { id: [myDmuP1Headmarkers.stack, myDmuP1Headmarkers.spread], capture: true },
-      condition: (data) => data.myDmuPhase === 'p1' && myDmuP1CalloutEnabled(data),
-      delaySeconds: (data) => data.myDmuP1GravenCount === 1 && data.myDmuP1FirstTethered ? 1.65 : 0.5,
-      durationSeconds: 6,
-      suppressSeconds: 1,
-      alertText: (data, matches) => myDmuP1CalloutEnabled(data)
-        ? myDmuCacheSpeech(data, 'p1Headmarker', myDmuP1HeadmarkerText(data, matches.id))
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p1Headmarker'),
-    },
-    {
-      id: '绝妖星 P1 波动炮',
-      type: 'Ability',
-      netRegex: { id: 'BAA8', capture: true },
-      condition: (data) => data.myDmuPhase === 'p1' && data.myDmuP1GravenCount === 1 &&
-        myDmuP1CalloutEnabled(data),
-      preRun: (data, matches) => {
-        myDmuP1RecordUniqueName(data.myDmuP1WaveCannonTargets, matches.target);
-      },
-      durationSeconds: 6,
-      alertText: (data) => {
-        if (!myDmuP1CalloutEnabled(data))
-          return;
-        if (data.myDmuP1WaveCannonTargets.length < 4)
-          return;
-        const avoid = data.myDmuP1WaveCannonTargets.includes(data.me);
-        return myDmuCacheSpeech(data, 'p1WaveCannon', avoid ? '躲开' : '踩塔');
-      },
-      tts: null,
-      soundVolume: 0,
-      run: (data) => {
-        if (myDmuSpeakCached(data, 'p1WaveCannon') !== undefined)
-          data.myDmuP1WaveCannonTargets = [];
-      },
-    },
-    {
-      id: '绝妖星 P1 神像2 连线',
-      type: 'Tether',
-      netRegex: { id: '002D', capture: true },
-      condition: (data, matches) =>
-        myDmuP1CalloutEnabled(data) && data.myDmuP1GravenCount === 2 && matches.target === data.me,
-      promise: async (data, matches) => {
-        data.myDmuP1Graven2SourceX = undefined;
-        data.myDmuP1PlaceRock = false;
-        const sourceId = Number.parseInt(matches.sourceId, 16);
-        if (!Number.isFinite(sourceId))
-          return;
-        try {
-          const combatants = await myDmuQueryCombatants(data, [sourceId], 'p1.graven2-source');
-          data.myDmuP1Graven2SourceX = combatants[0]?.PosX;
-        } catch (error) {
-          myDmuActLog('P1 神像2连线位置查询失败', {
-            reason: 'source-combatant-query-failed',
-            error: `${error}`,
-            fallback: false,
-          });
-        }
-      },
-      durationSeconds: 6,
-      alertText: (data) => {
-        const x = data.myDmuP1Graven2SourceX;
-        if (x === undefined)
-          return myDmuCacheSpeech(data, 'p1Graven2Tether', '看连线');
-        data.myDmuP1PlaceRock = x >= 110;
-        return myDmuCacheSpeech(data, 'p1Graven2Tether', data.myDmuP1PlaceRock ? '石头' : '黑洞');
-      },
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p1Graven2Tether'),
-    },
-    {
-      id: '绝妖星 P1 神像2 延迟位置',
-      type: 'Tether',
-      netRegex: { id: '002D', capture: true },
-      condition: (data, matches) =>
-        myDmuP1CalloutEnabled(data) && data.myDmuP1GravenCount === 2 && matches.target === data.me,
-      preRun: (data, matches) => {
-        matches.myDmuP1Graven2TetherIndex = data.myDmuP1Graven2TetherCount;
-        data.myDmuP1Graven2TetherCount++;
-      },
-      delaySeconds: (_data, matches) => matches.myDmuP1Graven2TetherIndex === 1 ? 6 : 8.5,
-      durationSeconds: 4,
-      alarmText: (data) => data.myDmuP1PlaceRock ? myDmuCacheSpeech(data, 'p1Graven2Late', '出去放石头') : undefined,
-      infoText: (data) => data.myDmuP1PlaceRock ? undefined : myDmuCacheSpeech(data, 'p1Graven2Late', '中间'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p1Graven2Late'),
-    },
-    {
-      id: '绝妖星 P1 神像3 箭头',
-      type: 'GainsEffect',
-      netRegex: { effectId: Object.keys(myDmuP1ArrowBuffs), capture: true },
-      condition: (data, matches) => data.myDmuPhase === 'p1' && myDmuP1IsGraven3(data) &&
-        myDmuP1CalloutEnabled(data) && matches.target === data.me,
-      preRun: (data, matches) => {
-        const direction = myDmuP1ArrowBuffs[matches.effectId.toUpperCase()];
-        if (direction === undefined)
-          return;
-        data.myDmuP1Arrow.push({ direction: direction, duration: myDmuNumber(matches.duration) ?? 0 });
-        if (data.myDmuP1Arrow.length !== 2)
-          return;
-        const [first, second] = data.myDmuP1Arrow.sort((a, b) => a.duration - b.duration);
-        myDmuCacheSpeech(data, 'p1Arrow', `${first.direction} + ${second.direction}`);
-      },
-      durationSeconds: 10,
-      infoText: (data, matches) => myDmuP1CalloutEnabled(data) && matches.target === data.me
-        ? data.myDmuSpeech?.p1Arrow
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p1Arrow'),
-    },
-    {
-      id: '绝妖星 P1 神像3 连线收集',
-      type: 'Tether',
-      netRegex: { id: '002D', capture: true },
-      condition: (data) => data.myDmuPhase === 'p1' && myDmuP1IsGraven3(data) &&
-        myDmuP1CalloutEnabled(data),
-      preRun: (data, matches) => {
-        if (!data.myDmuP1Graven3Tethers.some((entry) => entry.target === matches.target))
-          data.myDmuP1Graven3Tethers.push({ sourceId: matches.sourceId, target: matches.target });
-      },
-    },
-    {
-      id: '绝妖星 P1 神像3 连线',
-      type: 'Tether',
-      netRegex: { id: '002D', capture: true },
-      condition: (data, matches) =>
-        data.myDmuPhase === 'p1' && myDmuP1IsGraven3(data) && matches.target === data.me &&
-        myDmuP1CalloutEnabled(data),
-      delaySeconds: 3,
-      durationSeconds: 7,
-      promise: async (data) => {
-        try {
-          const sourceIds = [...new Set(data.myDmuP1Graven3Tethers
-            .map((entry) => myDmuNormalizeActorId(entry.sourceId))
-            .filter((id) => /^4[0-9A-F]{7}$/u.test(id ?? '')))];
-          data.myDmuP1Combatants = sourceIds.length === 0
-            ? []
-            : await myDmuQueryCombatants(data, sourceIds, 'p1.graven3-route');
-        } catch (error) {
-          data.myDmuP1Combatants = [];
-          myDmuActLog('P1 神像3连线位置查询失败', {
-            reason: 'route-combatant-query-failed',
-            error: `${error}`,
-            fallback: false,
-          });
-        }
-      },
-      alertText: (data) => {
-        if (!myDmuP1CalloutEnabled(data))
-          return;
-        const tether = data.myDmuP1Graven3Tethers.find((entry) => entry.target === data.me);
-        const x = tether === undefined ? undefined : myDmuP1CombatantPosX(data.myDmuP1Combatants, tether.sourceId);
-        if (x === undefined)
-          return myDmuCacheSpeech(data, 'p1Graven3Tether', '看连线');
-        return x < 100 ? myDmuCacheSpeech(data, 'p1Graven3Tether', '去外面') : undefined;
-      },
-      infoText: (data) => {
-        if (!myDmuP1CalloutEnabled(data))
-          return;
-        const tether = data.myDmuP1Graven3Tethers.find((entry) => entry.target === data.me);
-        const x = tether === undefined ? undefined : myDmuP1CombatantPosX(data.myDmuP1Combatants, tether.sourceId);
-        if (x === undefined || x < 100)
-          return;
-        return myDmuCacheSpeech(data, 'p1Graven3Tether', '在里面');
-      },
-      tts: null,
-      soundVolume: 0,
-      run: (data) => {
-        myDmuSpeakCached(data, 'p1Graven3Tether');
-      },
-    },
-    {
-      id: '绝妖星 P1 制裁之光',
-      type: 'StartsUsing',
-      netRegex: { id: 'C622', capture: false },
-      condition: (data) => myDmuP1CalloutEnabled(data),
-      durationSeconds: 5,
-      infoText: (data) =>
-        myDmuCacheSpeech(data, 'p1LightOfJudgment', data.role === 'tank' || data.role === 'healer' ? '大AOE，后接死刑' : '大AOE'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p1LightOfJudgment'),
-    },
-    {
-      id: '绝妖星 P2 终末双腕',
-      type: 'StartsUsing',
-      netRegex: { id: 'C24C', capture: false },
-      condition: (data) =>
-        data.role === 'tank' &&
-        myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
-      durationSeconds: 5,
-      infoText: (data) => myDmuCacheSpeech(data, 'p2UltimateEmbrace', '双T死刑'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p2UltimateEmbrace'),
-    },
-    {
-      id: '绝妖星 P2 遗弃末世',
-      type: 'StartsUsing',
-      netRegex: { id: 'BABC', capture: false },
-      condition: (data) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
-      durationSeconds: 5,
-      infoText: (data) => myDmuCacheSpeech(data, 'p2Forsaken', '大AOE'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p2Forsaken'),
-    },
-    {
-      id: '绝妖星 P2 未来终结',
-      type: 'StartsUsing',
-      netRegex: { id: 'BAD2', capture: false },
-      condition: (data) => data.myDmuPhase === 'p2' &&
-        myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
-      preRun: (data) => data.myDmuP2FuturePastCount++,
-      delaySeconds: 7,
-      durationSeconds: (data) => data.myDmuP2FuturePastCount === 4 ? 10 : 5,
-      infoText: (data) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true)
-        ? myDmuCacheSpeech(data, 'p2FuturePast', myDmuP2FuturePastText(data, 'future'))
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p2FuturePast'),
-    },
-    {
-      id: '绝妖星 P2 过去终结',
-      type: 'StartsUsing',
-      netRegex: { id: 'BAD3', capture: false },
-      condition: (data) => data.myDmuPhase === 'p2' &&
-        myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
-      preRun: (data) => data.myDmuP2FuturePastCount++,
-      delaySeconds: 7,
-      durationSeconds: (data) => data.myDmuP2FuturePastCount === 4 ? 10 : 5,
-      infoText: (data) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true)
-        ? myDmuCacheSpeech(data, 'p2FuturePast', myDmuP2FuturePastText(data, 'past'))
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p2FuturePast'),
-    },
-    {
-      id: '绝妖星 P2 消灭之脚',
-      type: 'StartsUsing',
-      netRegex: { id: ['BADC', 'BADD'], capture: true },
-      condition: (data) => data.myDmuPhase === 'p2' &&
-        myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
-      preRun: (data) => data.myDmuP2AllThingsEndingCalloutCount++,
-      durationSeconds: 4,
-      suppressSeconds: 1,
-      alertText: (data, matches) => {
-        if (!myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true))
-          return undefined;
-        const count = data.myDmuP2AllThingsEndingCalloutCount;
-        const text = count <= 3
-          ? '走'
-          : count === 4
-            ? matches.id.toUpperCase() === 'BADC' ? '穿到背后' : '留在原地'
-            : undefined;
-        return myDmuCacheSpeech(data, 'p2AllThingsEnding', text);
-      },
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p2AllThingsEnding'),
-    },
-    {
-      id: '绝妖星 P2 制裁之光',
-      type: 'StartsUsing',
-      netRegex: { id: 'BABD', capture: false },
-      condition: (data) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
-      durationSeconds: 5,
-      infoText: (data) => myDmuCacheSpeech(data, 'p2LightOfJudgment', '大AOE'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p2LightOfJudgment'),
-    },
-    {
-      id: '绝妖星 P2 单翼半场',
-      type: 'StartsUsing',
-      netRegex: { id: ['BACD', 'BACE'], capture: true },
-      condition: (data) => data.myDmuPhase === 'p2' &&
-        myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
-      durationSeconds: 5,
-      infoText: (data, matches) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true)
-        ? myDmuCacheSpeech(data, 'p2SingleWing', matches.id === 'BACD' ? '去右' : '去左')
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p2SingleWing'),
-    },
-    {
-      id: '绝妖星 P2 双翼破坏',
-      type: 'StartsUsing',
-      netRegex: { id: 'C487', capture: false },
-      condition: (data) => data.myDmuPhase === 'p2' &&
-        myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
-      durationSeconds: 5,
-      infoText: (data) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true)
-        ? myDmuCacheSpeech(
-          data,
-          'p2WingsOfDestruction',
-          data.role === 'tank' ? '双翅膀：近远' : '最大近战，避开坦克',
-        )
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p2WingsOfDestruction'),
-    },
-    {
-      id: '绝妖星 P2 疼飕飕暴风',
-      type: 'StartsUsing',
-      netRegex: { id: 'C3F7', capture: false },
-      condition: (data) => myDmuBooleanConfig(data, 'MyDMU_P2ActionCallout', true),
-      durationSeconds: 5,
-      infoText: (data) => myDmuCacheSpeech(data, 'p2AeroAssault', '去脚下'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p2AeroAssault'),
-    },
-    {
-      id: '绝妖星 P2 事计数',
-      type: 'GainsEffect',
-      netRegex: { effectId: myDmuP2ProgressBuff, capture: true },
-      condition: (data) => data.myDmuPhase === 'p2',
-      preRun: (data, matches) => {
-        const count = Number(matches.count);
-        const value = Number.isFinite(count) ? count : 0;
-        if (matches.targetId !== undefined)
-          data.myDmuP2BuffCounts[matches.targetId] = value;
-        if (matches.target !== undefined)
-          data.myDmuP2BuffCounts[matches.target] = value;
-      },
-    },
-    {
-      id: '绝妖星 P2 事计数清除',
-      type: 'LosesEffect',
-      netRegex: { effectId: myDmuP2ProgressBuff, capture: true },
-      condition: (data) => data.myDmuPhase === 'p2',
-      preRun: (data, matches) => {
-        if (matches.targetId !== undefined)
-          data.myDmuP2BuffCounts[matches.targetId] = 0;
-        if (matches.target !== undefined)
-          data.myDmuP2BuffCounts[matches.target] = 0;
-      },
-    },
-    {
-      id: '绝妖星 P2 八轮塔塔位',
-      type: 'MapEffect',
-      netRegex: {
-        flags: myDmuP2TowerMapEffectFlags,
-        location: Object.keys(myDmuP2TowerPoints),
-        capture: true,
-      },
-      condition: (data) => data.myDmuPhase === 'p2',
-      run: (data, matches) => myDmuP2RecordTowerMapEffect(data, matches),
-    },
-    {
-      id: '绝妖星 P2 光之波动位置记录',
-      type: 'Ability',
-      netRegex: { id: 'BABE', capture: true },
-      condition: (data) => data.myDmuPhase === 'p2',
-      run: (data, matches) => myDmuP2RecordAbilityPosition(data, matches),
-    },
-    {
-      id: '绝妖星 P2 八轮塔头标',
-      type: 'HeadMarker',
-      netRegex: { id: Object.keys(myDmuP2Headmarkers), capture: true },
-      promise: (data, matches) => myDmuP2RememberCombatantPosition(data, matches.targetId),
-      run: (data, matches) => myDmuHandleP2Headmarker(data, matches),
-    },
-    {
-      id: '绝妖星 P2 八轮塔初始事件播报',
-      type: 'HeadMarker',
-      netRegex: { id: Object.keys(myDmuP2Headmarkers), capture: true },
-      condition: (data) =>
-        data.myDmuPhase === 'p2' &&
-        myDmuBooleanConfig(data, 'MyDMU_P2TowerCallout', false),
-      delaySeconds: 0.1,
-      durationSeconds: 10.2,
-      infoText: (data, matches) => {
-        const seen = data.myDmuP2RoundSeen?.[1] ?? {};
-        if (seen[matches.targetId] !== true || Object.keys(seen).length < 8)
-          return undefined;
-        return myDmuP2TakeCallout(data, 1, 'p2TowerEventInitial');
-      },
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p2TowerEventInitial'),
-    },
-    {
-      id: '绝妖星 P2 八轮塔后续事件播报',
-      type: 'HeadMarker',
-      netRegex: { id: Object.keys(myDmuP2Headmarkers), capture: true },
-      condition: (data) =>
-        data.myDmuPhase === 'p2' &&
-        myDmuBooleanConfig(data, 'MyDMU_P2TowerCallout', false),
-      delaySeconds: 3,
-      durationSeconds: 9,
-      infoText: (data, matches) =>
-        myDmuP2TakePointCalloutForTarget(data, matches.targetId, 2, 7, 'p2TowerEventFollowup'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p2TowerEventFollowup'),
-    },
-    {
-      id: '绝妖星 P2 光之波动轮次校验',
-      type: 'Ability',
-      netRegex: { id: 'BABE', capture: true },
-      condition: (data) => data.myDmuPhase === 'p2',
-      run: (data, matches) => {
-        const round = myDmuP2RecordAbilityRound(data, matches);
-        if (round === undefined)
-          return;
-        myDmuApplyP2Round(data, round);
-        if (round === 7)
-          myDmuScheduleP2Round8(data);
-        if (round >= 8 && myDmuMarkConfigured(data, 'MyDMU_P2TowerMarkV3'))
-          myDmuScheduleClearMarks(data, 'p2Tower', 1.2, (data) =>
-            (data.myDmuP2AbilityRound ?? 0) >= 8 && myDmuMarkConfigured(data, 'MyDMU_P2TowerMarkV3'));
-      },
-    },
-    {
-      id: '绝妖星 P2 八轮塔第八轮事件播报',
-      type: 'Ability',
-      netRegex: { id: 'BABE', capture: false },
-      condition: (data) =>
-        data.myDmuPhase === 'p2' &&
-        myDmuBooleanConfig(data, 'MyDMU_P2TowerCallout', false),
-      delaySeconds: 0.1,
-      suppressSeconds: 1,
-      durationSeconds: 9,
-      infoText: (data) => data.myDmuP2AbilityRound === 7
-        ? myDmuP2TakeCallout(data, 8, 'p2TowerEventRound8')
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p2TowerEventRound8'),
-    },
-    {
-      id: '绝妖星 P3 水火Debuff',
-      type: 'GainsEffect',
-      netRegex: { effectId: ['640', '641'], capture: true },
-      condition: (data, matches) =>
-        data.myDmuPhase === 'p3' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3DebuffCallout', true) &&
-        matches.target === data.me && myDmuNumber(matches.duration) > 0.5,
-      delaySeconds: 0.5,
-      durationSeconds: (_data, matches) => myDmuNumber(matches.duration) - 0.5,
-      countdownSeconds: (_data, matches) => myDmuNumber(matches.duration) - 0.5,
-      suppressSeconds: 1,
-      infoText: (data, matches) => data.myDmuPhase === 'p3' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3DebuffCallout', true)
-        ? myDmuCacheSpeech(data, `p3Debuff${matches.effectId}`, myDmuP3ElementDebuffText(matches)) : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data, matches) => myDmuSpeakCached(data, `p3Debuff${matches.effectId}`),
-    },
-    {
-      id: '绝妖星 P3 风Debuff',
-      type: 'GainsEffect',
-      netRegex: { effectId: ['642', '643'], capture: true },
-      condition: (data, matches) =>
-        data.myDmuPhase === 'p3' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3DebuffCallout', true) &&
-        matches.target === data.me && myDmuNumber(matches.duration) > 0,
-      delaySeconds: (_data, matches) => Math.max(myDmuNumber(matches.duration) - 10, 0),
-      durationSeconds: (_data, matches) => Math.min(myDmuNumber(matches.duration), 10),
-      countdownSeconds: (_data, matches) => Math.min(myDmuNumber(matches.duration), 10),
-      suppressSeconds: 1,
-      infoText: (data, matches) => data.myDmuPhase === 'p3' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3DebuffCallout', true)
-        ? myDmuCacheSpeech(data, `p3Debuff${matches.effectId}`, myDmuP3ElementDebuffText(matches)) : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data, matches) => myDmuSpeakCached(data, `p3Debuff${matches.effectId}`),
-    },
-    {
-      id: '绝妖星 P3 防火墙',
-      type: 'StartsUsing',
-      netRegex: { id: ['C2E2', 'C2E3'], capture: false },
-      condition: (data) =>
-        data.myDmuPhase === 'p3' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
-      delaySeconds: 0.5,
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      infoText: (data) => data.myDmuP3FirewallTargetKind === undefined ?
-        myDmuCacheSpeech(data, 'p3Firewall', '获取防火墙') :
-        undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3Firewall'),
-    },
-    {
-      id: '绝妖星 P3 防火墙目标',
-      type: 'GainsEffect',
-      netRegex: { effectId: Object.keys(myDmuP3FirewallEffects), capture: true },
-      condition: (data, matches) =>
-        data.myDmuPhase === 'p3' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true) &&
-        matches.target === data.me,
-      preRun: (data, matches) => {
-        data.myDmuP3FirewallTargetKind = myDmuP3FirewallInfo(matches.effectId)?.targetKind;
-      },
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      infoText: (data, matches) => myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true)
-        ? myDmuCacheSpeech(data, 'p3FirewallTarget', myDmuP3FirewallInfo(matches.effectId)?.text)
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3FirewallTarget'),
-    },
-    {
-      id: '绝妖星 P3 防火墙移除',
-      type: 'LosesEffect',
-      netRegex: { effectId: Object.keys(myDmuP3FirewallEffects), capture: true },
-      condition: (data, matches) => data.myDmuPhase === 'p3' && matches.target === data.me,
-      run: (data) => data.myDmuP3FirewallTargetKind = undefined,
-    },
-    {
-      id: '绝妖星 P3 防火墙打错目标',
-      type: 'Ability',
-      netRegex: {
-        target: ['艾克斯迪司', '新生艾克斯迪司', '卡奥斯', 'Exdeath', 'Neo Exdeath', 'Chaos'],
-        capture: true,
-      },
-      condition: (data, matches) =>
-        data.myDmuPhase === 'p3' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true) &&
-        myDmuP3FirewallWrongTargetText(data, matches) !== undefined,
-      promise: async (data) => myDmuUpdateSelectedTargetId(data),
-      durationSeconds: 3,
-      alarmText: (data, matches) =>
-        myDmuCacheSpeech(data, 'p3FirewallWrongTarget', myDmuP3FirewallSelectedWrongTargetText(data, matches)),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3FirewallWrongTarget'),
-    },
-    {
-      id: '绝妖星 P3 深层痛楚',
-      type: 'StartsUsing',
-      netRegex: { id: 'BAF2', capture: false },
-      condition: (data) =>
-        data.myDmuPhase === 'p3' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
-      durationSeconds: 5,
-      infoText: (data) => myDmuCacheSpeech(data, 'p3BowelsOfAgony', '大AOE'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3BowelsOfAgony'),
-    },
-    {
-      id: '绝妖星 P3 经纬度聚爆',
-      type: 'StartsUsing',
-      netRegex: { id: ['BAFD', 'BAFE'], capture: true },
-      condition: (data) =>
-        data.myDmuPhase === 'p3' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      alertText: (data, matches) => myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true)
-        ? myDmuCacheSpeech(
-          data,
-          'p3LatitudeLongitude',
-          matches.id.toUpperCase() === 'BAFE' ? '先去前后' : '先去左右',
-        )
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3LatitudeLongitude'),
-    },
-    {
-      id: '绝妖星 P3 经纬度聚爆穿',
-      type: 'StartsUsing',
-      netRegex: { id: ['BAFD', 'BAFE'], capture: false },
-      condition: (data) =>
-        data.myDmuPhase === 'p3' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
-      delaySeconds: 5.3,
-      durationSeconds: 3,
-      suppressSeconds: 1,
-      alertText: (data) => myDmuPhaseActionCalloutEnabled(data, 'p3')
-        ? myDmuCacheSpeech(data, 'p3LatitudeLongitudeCross', '穿') : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3LatitudeLongitudeCross'),
-    },
-    {
-      id: '绝妖星 P3 响亮亮耳光',
-      type: 'StartsUsing',
-      netRegex: { id: ['BAE6', 'BAE7'], capture: true },
-      condition: (data) =>
-        data.myDmuPhase === 'p3' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      alertText: (data, matches) => myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true)
-        ? myDmuCacheSpeech(
-          data,
-          'p3LoudSlap',
-          matches.id.toUpperCase() === 'BAE6' ? '右侧分摊' : '左侧职能分散',
-        )
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3LoudSlap'),
-    },
-    {
-      id: '绝妖星 P3 暴雷死刑',
-      type: 'StartsUsing',
-      netRegex: { id: 'BB09', capture: true },
-      condition: (data) =>
-        data.myDmuPhase === 'p3' &&
-        data.role === 'tank' && myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
-      durationSeconds: 4,
-      suppressSeconds: 1,
-      alertText: (data) => data.role === 'tank' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true)
-        ? myDmuCacheSpeech(data, 'p3ThunderTankbuster', '死刑')
-        : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3ThunderTankbuster'),
-    },
-    {
-      id: '绝妖星 P3 地震血量归一',
-      type: 'StartsUsing',
-      netRegex: { id: 'C572', capture: false },
-      condition: (data) =>
-        data.myDmuPhase === 'p3' &&
-        myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true),
-      durationSeconds: 4,
-      suppressSeconds: 1,
-      alertText: (data) => myDmuCacheSpeech(data, 'p3EarthquakeHpOne', '血量归一'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3EarthquakeHpOne'),
-    },
-    {
-      id: '绝妖星 P3 混沌之泥土治疗',
-      type: 'GainsEffect',
-      netRegex: { effectId: '644', capture: true },
-      condition: (data) => data.myDmuPhase === 'p3',
-      preRun: (data, matches) => {
-        const now = myDmuEventMilliseconds(matches);
-        if (data.myDmuP3Mud === undefined || now - data.myDmuP3Mud.at > 2000)
-          data.myDmuP3Mud = { at: now, targets: [], shown: false };
-        const targets = data.myDmuP3Mud.targets;
-        if (myDmuPartyNames(data).includes(matches.target) && !targets.some((target) => target.id === matches.targetId))
-          targets.push({ id: matches.targetId, name: matches.target });
-      },
-      delaySeconds: 0.3,
-      durationSeconds: 7,
-      alertText: (data) => {
-        const state = data.myDmuP3Mud;
-        if (!myDmuPhaseActionCalloutEnabled(data, 'p3') || data.role !== 'healer' ||
-            state?.targets.length !== 2 || state.shown)
-          return undefined;
-        state.shown = true;
-        return myDmuCacheSpeech(data, 'p3MudHeal', `奶满：${state.targets.map((target) => data.ShortName?.(target.name) ?? target.name).join('、')}`);
-      },
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3MudHeal'),
-    },
-    ...[
-      ['暴雷钢铁', ['BB12'], '远离艾克斯迪司'],
-      ['白洞满血', ['BD66'], '满血检测'],
-      ['本色出演两侧', ['BAEC', 'BAED'], '去两侧'],
-      ['诅咒赦令', ['BB01'], '去背后'],
-      ['顶起移动', ['BB05'], '去外面，保持移动'],
-    ].map(([name, ids, text]) => ({
-      id: `绝妖星 P3 ${name}`,
-      type: 'StartsUsing',
-      netRegex: { id: ids, capture: true },
-      condition: (data) => myDmuPhaseActionCalloutEnabled(data, 'p3'),
-      durationSeconds: (_data, matches) => myDmuNumber(matches.castTime) ?? 5,
-      countdownSeconds: (_data, matches) => myDmuNumber(matches.castTime),
-      suppressSeconds: 1,
-      alertText: (data) => myDmuPhaseActionCalloutEnabled(data, 'p3')
-        ? myDmuCacheSpeech(data, `p3${name}`, text) : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, `p3${name}`),
-    })),
-    {
-      id: '绝妖星 P3 本色出演职能方向',
-      type: 'StartsUsing',
-      netRegex: { id: 'BAED', capture: true },
-      condition: (data) => myDmuPhaseActionCalloutEnabled(data, 'p3'),
-      delaySeconds: 5,
-      durationSeconds: 10,
-      alertText: myDmuP3ImpersonationText,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3ImpersonationRole'),
-    },
-    {
-      id: '绝妖星 P3 轰击分摊踩塔',
-      type: 'HeadMarker',
-      netRegex: { id: '00A1', capture: true },
-      condition: (data) => myDmuPhaseActionCalloutEnabled(data, 'p3'),
-      durationSeconds: 5.5,
-      suppressSeconds: 1,
-      infoText: myDmuP3BomberRoleText,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3Bombardment'),
-    },
-    {
-      id: '绝妖星 P3 简易打铁警察',
-      type: 'Ability',
-      netRegex: { targetId: '4.{7}', capture: true },
-      condition: (data, matches) => {
-        if (data.myDmuPhase !== 'p3' || !myDmuBooleanConfig(data, 'MyDMU_P3ActionCallout', true))
-          return false;
-        if (matches.targetIndex !== undefined && matches.targetIndex !== '0')
-          return false;
-        if (Number.parseInt(matches.damage ?? '0', 16) !== 0)
-          return false;
-        const flags = Number.parseInt(matches.flags ?? '0', 16);
-        if (!Number.isFinite(flags) || (flags & 0xFF) !== 7)
-          return false;
-        if (matches.source === data.me)
-          return true;
-        return myDmuPartyNames(data).includes(matches.source);
-      },
-      durationSeconds: 3,
-      promise: async (data, matches) => {
-        if (matches.source === data.me)
-          await myDmuUpdateSelectedTargetId(data);
-      },
-      infoText: (data, matches) => {
-        const role = myDmuGetRpByName(data, matches.source) ?? matches.source;
-        const ability = matches.ability ?? matches.id ?? '技能';
-        if (matches.source === data.me)
-          return myDmuCacheSpeech(
-            data,
-            'p3Blacksmith',
-            myDmuP3SelectedTargetHitText(data, matches, `打铁成功：${ability}`),
-          );
-        myDmuActLog('P3 打铁警察', {
-          role,
-          source: matches.source,
-          ability,
-          self: matches.source === data.me,
-        });
-        return undefined;
-      },
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3Blacksmith'),
-    },
-    {
-      id: '绝妖星 P3 麻将头标',
-      type: 'HeadMarker',
-      netRegex: { id: Object.keys(myDmuP3MahjongHeadmarkers), capture: true },
-      condition: (data) => data.myDmuPhase === 'p3',
-      durationSeconds: 8,
-      preRun: (data, matches) => {
-        const mahjong = myDmuP3MahjongHeadmarkers[myDmuNormalizeHeadmarkerId(matches.id)];
-        if (mahjong === undefined)
-          return;
-        const targetId = myDmuNormalizeActorId(matches.targetId);
-        if (!/^1[0-9A-F]{7}$/u.test(targetId ?? ''))
-          return;
-        data.myDmuP3Mahjong.markers[targetId] = {
-          id: targetId,
-          name: matches.target,
-          mahjong: mahjong,
-        };
-        myDmuApplyP3MahjongMarkers(data);
-      },
-      infoText: (data, matches) => matches.target === data.me ? myDmuCacheP3MahjongCallout(data) : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data, matches) => {
-        if (matches.target === data.me)
-          myDmuSpeakCached(data, 'p3MahjongDirection');
-      },
-    },
-    {
-      id: '绝妖星 P3 麻将究极冲击波方向',
-      type: 'Ability',
-      netRegex: { id: ['BAE3', 'BAE4'], capture: true },
-      condition: (data) => data.myDmuPhase === 'p3' && data.myDmuP3Mahjong.lines.length < 2,
-      preRun: (data, matches) => {
-        myDmuRecordP3MahjongLine(data, matches);
-        myDmuApplyP3MahjongMarkers(data);
-      },
-      durationSeconds: 8,
-      infoText: (data) => myDmuCacheP3MahjongCallout(data),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p3MahjongDirection'),
-    },
-    {
-      id: '绝妖星 P3 麻将结束清除标点',
-      type: 'Ability',
-      netRegex: { id: 'BAE4', capture: true },
-      condition: (data) => data.myDmuPhase === 'p3',
-      run: (data, matches) => {
-        const targetId = myDmuNormalizeActorId(matches.targetId);
-        if (/^1[0-9A-F]{7}$/u.test(targetId ?? ''))
-          data.myDmuP3Mahjong.resolvedTargetIds[targetId] = true;
-        data.myDmuP3Mahjong.resolveCount ??= 0;
-        data.myDmuP3Mahjong.resolveCount++;
-        if (data.myDmuP3Mahjong.resolveCount >= 8) {
-          if (data.myDmuP3Mahjong.marked)
-            myDmuScheduleClearMarks(data, 'p3Mahjong', 0.5, (data) => data.myDmuP3Mahjong.resolveCount >= 8);
-        }
-      },
-    },
-    {
-      id: '绝妖星 P3 一二三目标',
-      type: 'GainsEffect',
-      netRegex: { effectId: Object.keys(myDmuP3TargetBuffs), capture: true },
-      preRun: (data, matches) => {
-        const effectId = matches.effectId.toUpperCase();
-        const kind = myDmuP3TargetBuffs[effectId];
-        if (kind === undefined)
-          return;
-        const bucket = data.myDmuP3Targets[kind];
-        if (bucket.some((entry) => entry.id === matches.targetId))
-          return;
-        bucket.push({
-          id: matches.targetId,
-          name: matches.target,
-          role: myDmuGetRpByName(data, matches.target),
-        });
-        myDmuTryApplyP3TargetMarkers(data);
-      },
-    },
-    {
-      id: '绝妖星 P3 一二三目标清除标点',
-      type: 'LosesEffect',
-      netRegex: { effectId: Object.keys(myDmuP3TargetBuffs), capture: true },
-      condition: (data) => data.myDmuPhase === 'p3',
-      run: (data, matches) => {
-        const kind = myDmuP3TargetBuffs[matches.effectId.toUpperCase()];
-        if (kind === undefined)
-          return;
-        data.myDmuP3Targets[kind] = data.myDmuP3Targets[kind].filter((entry) => entry.id !== matches.targetId);
-        const remaining = data.myDmuP3Targets.first.length + data.myDmuP3Targets.second.length +
-          data.myDmuP3Targets.third.length;
-        if (remaining === 0 && data.myDmuP3Targets.marked)
-          myDmuScheduleClearMarks(data, 'p3Targets', 0.5, (data) =>
-            data.myDmuP3Targets.first.length + data.myDmuP3Targets.second.length +
-              data.myDmuP3Targets.third.length === 0 && data.myDmuP3Targets.marked);
-      },
-    },
-    {
-      id: '绝妖星 P4 真假Buff补充证据',
-      type: 'GainsEffect',
-      netRegex: { effectId: '808', count: myDmuP4TruthActorControlMarkers, capture: true },
-      condition: (data) => data.myDmuPhase === 'p4',
-      preRun: (data, matches) => {
-        const truth = myDmuP4TruthHeadmarkers[myDmuNormalizeHeadmarkerId(matches.count)];
-        if (truth !== undefined)
-          myDmuP4RecordTruth(data, truth.target, truth.value, matches, 'gains-effect');
-      },
-    },
-    {
-      id: '绝妖星 P4 真假ActorControl优先证据',
-      type: 'ActorControlExtra',
-      netRegex: {
-        category: '0014',
-        param1: myDmuP4TruthActorControlEffectIds,
-        param2: myDmuP4TruthActorControlMarkers,
-        param3: '0',
-        param4: '0',
-        capture: true,
-      },
-      condition: (data) => data.myDmuPhase === 'p4',
-      run: (data, matches) => {
-        const truth = myDmuP4TruthFromActorControl(matches);
-        if (truth === undefined)
-          return;
-        myDmuP4RecordTruth(data, truth.target, truth.value, matches, 'actor-control');
-        myDmuRetryAction(data, 'p4-buff-chat', () =>
-          myDmuTrySendP4BuffChats(data), 8, 500);
-        myDmuRetryAction(data, 'p4-mark-timing', () =>
-          myDmuProcessP4MarkTiming(data, 'truth-actor-control'), 12, 250);
-      },
-    },
-    {
-      id: '绝妖星 P4 真假状态列表',
-      type: 'StatusEffect',
-      netRegex: { data3: Object.keys(myDmuP4TruthStatuses), capture: true },
-      condition: (data) => data.myDmuPhase === 'p4',
-      preRun: (data, matches) => {
-        const truth = myDmuP4TruthFromStatus(matches);
-        if (truth === undefined)
-          return;
-        myDmuP4RecordTruth(data, truth.target, truth.value, matches, 'status-list');
-        myDmuRetryAction(data, 'p4-buff-chat', () =>
-          myDmuTrySendP4BuffChats(data), 8, 500);
-        myDmuRetryAction(data, 'p4-mark-timing', () =>
-          myDmuProcessP4MarkTiming(data, 'truth-status'), 12, 250);
-      },
-    },
-    {
-      id: '绝妖星 P4 真假头标',
-      type: 'HeadMarker',
-      netRegex: {
-        id: [...Object.keys(myDmuP4TruthHeadmarkers), ...Object.keys(myDmuP4MagicReleaseHeadmarkers)],
-        capture: true,
-      },
-      condition: (data) => data.myDmuPhase === 'p4',
-      preRun: (data, matches) => {
-        const markerId = myDmuNormalizeHeadmarkerId(matches.id);
-        const truth = myDmuP4TruthHeadmarkers[markerId];
-        if (truth !== undefined) {
-          myDmuP4RecordTruth(data, truth.target, truth.value, matches, 'headmarker');
-          myDmuRetryAction(data, 'p4-buff-chat', () =>
-            myDmuTrySendP4BuffChats(data), 8, 500);
-          myDmuRetryAction(data, 'p4-mark-timing', () =>
-            myDmuProcessP4MarkTiming(data, 'truth-headmarker'), 12, 250);
-        }
-        myDmuP4MagicRecordReleaseMarker(data, matches, 'magic-headmarker');
-      },
-    },
-    {
-      id: '绝妖星 P4 魔法储存放出读条',
-      type: 'StartsUsing',
-      netRegex: {
-        id: [myDmuP4MagicStorageStartId, myDmuP4MagicReleaseId, ...Object.keys(myDmuP4MagicStorageLabels)],
-        capture: true,
-      },
-      condition: (data) => data.myDmuPhase === 'p4',
-      run: (data, matches) => {
-        const id = matches.id.toUpperCase();
-        if (id === myDmuP4MagicStorageStartId)
-          return myDmuP4MagicBeginStorage(data, matches);
-        if (id === myDmuP4MagicReleaseId)
-          return myDmuP4MagicReleaseChannel(data, matches, 'starts-using');
-        myDmuP4RecordVisibleSpell(data, matches);
-        myDmuRecordP4LateSpell(data, matches);
-        return myDmuP4MagicRecordStorageSpell(data, matches);
-      },
-    },
-    {
-      id: '绝妖星 P4 魔法放出结算兜底',
-      type: 'Ability',
-      netRegex: { id: [myDmuP4MagicReleaseId, ...Object.keys(myDmuP4MagicStorageLabels)], capture: true },
-      condition: (data) => data.myDmuPhase === 'p4',
-      run: (data, matches) => {
-        const id = matches.id.toUpperCase();
-        if (id === myDmuP4MagicReleaseId)
-          return myDmuP4MagicReleaseChannel(data, matches, 'ability');
-        myDmuRecordP4LateSpell(data, matches);
-        return myDmuP4MagicRecordStorageSpell(data, matches);
-      },
-    },
-    {
-      id: '绝妖星 P4 鸳鸯锅个人记录',
-      type: 'GainsEffect',
-      netRegex: { effectId: myDmuP4MandarinDuckBuffs, capture: true },
-      condition: (data, matches) => data.myDmuPhase === 'p4' && matches.target === data.me,
-      run: (data, matches) => {
-        myDmuRecordP4MandarinDuckBuff(data, matches);
-        myDmuRetryAction(data, 'p4-solution-macro', () =>
-          myDmuTrySendP4SolutionMacro(data), 10, 500);
-      },
-    },
-    {
-      id: '绝妖星 P4 鸳鸯锅暗黑光',
-      type: 'StartsUsing',
-      netRegex: { id: myDmuP4WhiteAntilightId, capture: true },
-      condition: (data) => data.myDmuPhase === 'p4',
-      run: (data, matches) => {
-        myDmuRecordP4MandarinDuckAntilight(data, matches);
-        myDmuRetryAction(data, 'p4-solution-macro', () =>
-          myDmuTrySendP4SolutionMacro(data), 12, 500);
-      },
-    },
-    {
-      id: '绝妖星 P4 无之泛滥',
-      type: 'StartsUsing',
-      netRegex: { id: myDmuP4FloodIds, capture: false },
-      condition: (data) =>
-        data.myDmuPhase === 'p4' &&
-        myDmuBooleanConfig(data, 'MyDMU_P4BuffChat', true),
-      preRun: myDmuP4CaptureCallout,
-      delaySeconds: 0.5,
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      infoText: (data, matches) => myDmuP4CalloutCurrent(data, matches)
-        ? myDmuCacheSpeech(data, 'p4NoFlood', myDmuP4NoFloodText(data)) : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p4NoFlood'),
-    },
-    {
-      id: '绝妖星 P4 Buff 缓存与元素标点',
-      type: 'GainsEffect',
-      netRegex: { effectId: myDmuP4TrackedBuffs, capture: true },
-      condition: (data) => data.myDmuPhase === 'p4',
-      preRun: (data, matches) => {
-        myDmuP4CacheBuff(data, matches);
-        myDmuRetryAction(data, 'p4-buff-chat', () =>
-          myDmuTrySendP4BuffChats(data), 8, 500);
-        myDmuRetryAction(data, 'p4-mark-timing', () =>
-          myDmuProcessP4MarkTiming(data, 'buff-cache'), 12, 250);
-      },
-    },
-    {
-      id: '绝妖星 P4 个人处理顺序',
-      type: 'GainsEffect',
-      netRegex: { effectId: [...myDmuP4PersonalActionBuffs, '808'], capture: true },
-      condition: myDmuP4CalloutEnabled,
-      preRun: myDmuP4CaptureCallout,
-      delaySeconds: 0.5,
-      durationSeconds: 60,
-      alarmText: myDmuP4PersonalOverview,
-      // A reference sequence stays silent even when short action callouts use TTS.
-      tts: null,
-      soundVolume: 0,
-    },
-    {
-      id: '绝妖星 P4 Buff 判定前文字',
-      type: 'GainsEffect',
-      netRegex: { effectId: myDmuP4PersonalActionBuffs, capture: true },
-      condition: (data, matches) => myDmuP4CalloutEnabled(data) &&
-        myDmuNumber(matches.duration) >= 8,
-      preRun: myDmuP4CaptureCallout,
-      delaySeconds: (_data, matches) => Math.max(0, myDmuNumber(matches.duration) - 8),
-      durationSeconds: 8,
-      countdownSeconds: 8,
-      alertText: myDmuP4PersonalReminder,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p4BuffReminder'),
-    },
-    {
-      id: '绝妖星 P4 钢铁放下移动',
-      type: 'GainsEffect',
-      netRegex: { effectId: myDmuP4ChaosBuffs, capture: true },
-      condition: (data, matches) => myDmuP4CalloutEnabled(data) && matches.target === data.me &&
-        myDmuNumber(matches.duration) >= 0,
-      preRun: myDmuP4CaptureCallout,
-      delaySeconds: (_data, matches) => myDmuNumber(matches.duration),
-      durationSeconds: 3,
-      infoText: (data, matches) => myDmuP4ChaosInstantText(data, matches, 'out', '走！'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p4ChaosInstant'),
-    },
-    {
-      id: '绝妖星 P4 月环等待',
-      type: 'GainsEffect',
-      netRegex: { effectId: myDmuP4ChaosBuffs, capture: true },
-      condition: (data, matches) => myDmuP4CalloutEnabled(data) && matches.target === data.me &&
-        myDmuNumber(matches.duration) >= 4,
-      preRun: myDmuP4CaptureCallout,
-      delaySeconds: (_data, matches) => myDmuNumber(matches.duration) - 4,
-      durationSeconds: 4,
-      countdownSeconds: 4,
-      infoText: (data, matches) => myDmuP4ChaosInstantText(data, matches, 'in', '等月环'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p4ChaosInstant'),
-    },
-    ...[
-      ['真假雷冰文字', 'BA94', 'both'],
-      ['暴雷文字', 'C5DE', 'thunder'],
-      ['冰封文字', 'BA95', 'ice'],
-    ].map(([name, id, kind]) => ({
-      id: `绝妖星 P4 ${name}`,
-      type: 'StartsUsing',
-      netRegex: { id, capture: true },
-      condition: myDmuP4CalloutEnabled,
-      preRun: myDmuP4CaptureCallout,
-      delaySeconds: 0.3,
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      alertText: (data, matches) => myDmuP4MagicCallout(data, matches, kind),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p4Magic'),
-    })),
-    {
-      id: '绝妖星 P4 魔法放出文字',
-      type: 'StartsUsing',
-      netRegex: { id: myDmuP4MagicReleaseId, capture: true },
-      condition: myDmuP4CalloutEnabled,
-      preRun: myDmuP4CaptureCallout,
-      delaySeconds: 3,
-      durationSeconds: 7,
-      suppressSeconds: 1,
-      alertText: (data, matches) => {
-        if (!myDmuP4CalloutCurrent(data, matches))
-          return undefined;
-        const action = myDmuP4MagicReleaseResult(data)?.action;
-        return myDmuCacheSpeech(data, 'p4Release', action === undefined ? undefined : `（稍后）${action}`);
-      },
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p4Release'),
-    },
-    {
-      id: '绝妖星 P4 扑腾腾究极文字',
-      type: 'StartsUsing',
-      netRegex: { id: 'C24A', capture: true },
-      condition: myDmuP4CalloutEnabled,
-      preRun: myDmuP4CaptureCallout,
-      durationSeconds: 5,
-      infoText: (data, matches) => myDmuP4CalloutCurrent(data, matches)
-        ? myDmuCacheSpeech(data, 'p4Ultima', 'AOE') : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p4Ultima'),
-    },
-    {
-      id: '绝妖星 P4 Buff 剩余5秒默语',
-      type: 'GainsEffect',
-      netRegex: { effectId: myDmuP4PersonalActionBuffs, capture: true },
-      condition: (data, matches) =>
-        data.myDmuPhase === 'p4' &&
-        matches.target === data.me &&
-        myDmuBooleanConfig(data, 'MyDMU_P4BuffChat', true),
-      delaySeconds: (_data, matches) => Math.max((myDmuNumber(matches.duration) ?? 0) - 5, 0),
-      run: (data, matches) => {
-        myDmuRetryAction(data, 'p4-solution-macro', () =>
-          myDmuTrySendP4SolutionMacro(data), 8, 300);
-      },
-    },
-    {
-      id: '绝妖星 P5 学者扩散盾',
-      type: 'StartsUsing',
-      netRegex: { id: 'C24A', capture: false },
-      condition: (data) => data.myDmuPhase === 'p4',
-      preRun: (data) => data.myDmuP4.flutteringUltimateCount++,
-      delaySeconds: 9.1,
-      durationSeconds: 5,
-      suppressSeconds: 10,
-      infoText: (data) => {
-        if (
-          data.myDmuP4.flutteringUltimateCount !== 2 ||
-          data.job !== 'SCH' ||
-          !myDmuBooleanConfig(data, 'MyDMU_P5MitigationAlert', true)
-        )
-          return undefined;
-        return myDmuCacheSpeech(data, 'p5ScholarShield', '扩散盾');
-      },
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5ScholarShield'),
-    },
-    {
-      id: '绝妖星 P5 连续究极文字',
-      type: 'StartsUsing',
-      netRegex: { id: 'BB40', capture: false },
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      infoText: (data) => myDmuP5CalloutEnabled(data) ? myDmuCacheSpeech(data, 'p5Ultima', 'AOE ×4') : undefined,
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5Ultima'),
-    },
-    {
-      id: '绝妖星 P5 癫狂交响曲八方',
-      type: 'StartsUsing',
-      netRegex: { id: 'BB50', capture: false },
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      infoText: (data) => {
-        const text = myDmuP5SymphonySpreadText(data);
-        if (text === undefined && data.myDmuSpeech !== undefined)
-          delete data.myDmuSpeech.p5SymphonySpread;
-        return myDmuCacheSpeech(data, 'p5SymphonySpread', text);
-      },
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5SymphonySpread'),
-    },
-    {
-      id: '绝妖星 P5 癫狂交响曲死刑',
-      type: 'GainsEffect',
-      netRegex: { effectId: Object.keys(myDmuP5SymphonyBuffs), capture: true },
-      condition: (data, matches) => myDmuP5CalloutEnabled(data) && matches.target === data.me,
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      infoText: (data, matches) =>
-        myDmuCacheSpeech(data, 'p5SymphonyTankbuster', myDmuP5SymphonyInfo(matches.effectId)?.initial),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5SymphonyTankbuster'),
-    },
-    {
-      id: '绝妖星 P5 癫狂交响曲后续',
-      type: 'GainsEffect',
-      netRegex: { effectId: Object.keys(myDmuP5SymphonyBuffs), capture: true },
-      condition: (data, matches) => myDmuP5CalloutEnabled(data) && matches.target === data.me,
-      delaySeconds: 2.8,
-      durationSeconds: 3,
-      suppressSeconds: 1,
-      infoText: (data, matches) =>
-        myDmuCacheSpeech(data, 'p5SymphonyFollowup', myDmuP5SymphonyInfo(matches.effectId)?.followup),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5SymphonyFollowup'),
-    },
-    {
-      id: '绝妖星 P5 人群神圣',
-      type: 'Ability',
-      netRegex: { id: 'BB54', capture: true },
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      preRun: (data, matches) => myDmuRecordP5CrowdHoly(data, matches),
-      durationSeconds: 4,
-      infoText: (data) => myDmuCacheSpeech(data, 'p5CrowdHoly', myDmuP5CrowdHolyText(data)),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5CrowdHoly'),
-    },
-    {
-      id: '绝妖星 P5 洪水方向',
-      type: 'StartsUsingExtra',
-      netRegex: { id: 'C183', capture: true },
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      preRun: (data, matches) => myDmuRecordP5Flood(data, matches),
-      durationSeconds: 7,
-      infoText: (data) => myDmuCacheSpeech(data, 'p5Flood', myDmuP5FloodText(data)),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5Flood'),
-    },
-    {
-      id: '绝妖星 P5 三星状态重置',
-      type: 'StartsUsing',
-      netRegex: { id: 'BB42', capture: false },
-      condition: (data) => data.myDmuPhase === 'p5',
-      run: (data) => myDmuResetP5Trio(data),
-    },
-    {
-      id: '绝妖星 P5 三星塔记录',
-      type: 'CombatantMemory',
-      netRegex: {
-        change: 'Add',
-        pair: [{ key: 'BNpcID', value: Object.keys(myDmuP5TrioTowerElements) }],
-        capture: true,
-      },
-      condition: (data) => data.myDmuPhase === 'p5',
-      preRun: (data, matches) => myDmuRecordP5TrioTower(data, matches),
-    },
-    {
-      id: '绝妖星 P5 三星Buff记录',
-      type: 'GainsEffect',
-      netRegex: { effectId: Object.keys(myDmuP5TrioBuffs), capture: true },
-      condition: (data) => data.myDmuPhase === 'p5',
-      preRun: (data, matches) => myDmuRecordP5TrioBuff(data, matches),
-    },
-    {
-      id: '绝妖星 P5 三星行动',
-      type: 'GainsEffect',
-      netRegex: { effectId: Object.keys(myDmuP5TrioBuffs), capture: true },
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      delaySeconds: 0.5,
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      infoText: (data) => myDmuCacheSpeech(data, 'p5TrioFirst', myDmuP5TrioOwnText(data)),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5TrioFirst'),
-    },
-    {
-      id: '绝妖星 P5 三星钢月',
-      type: 'StartsUsing',
-      netRegex: { id: ['C24E', 'C24F'], capture: true },
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      infoText: (data, matches) =>
-        myDmuCacheSpeech(data, `p5TrioChoice${matches.id}`, myDmuP5TrioChoiceText(data, matches)),
-      tts: null,
-      soundVolume: 0,
-      run: (data, matches) => myDmuSpeakCached(data, `p5TrioChoice${matches.id}`),
-    },
-    {
-      id: '绝妖星 P5 三星亮塔收集',
-      type: 'ActorControlExtra',
-      netRegex: { category: '019D', param1: '10', param2: '20', param3: '0', param4: '0', capture: true },
-      condition: (data) => data.myDmuPhase === 'p5',
-      preRun: (data, matches) => myDmuRecordP5TrioLitTower(data, matches),
-    },
-    {
-      id: '绝妖星 P5 三星闲人塔',
-      type: 'ActorControlExtra',
-      netRegex: { category: '019D', param1: '10', param2: '20', param3: '0', param4: '0', capture: false },
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      delaySeconds: 0.2,
-      durationSeconds: 5,
-      suppressSeconds: 1,
-      infoText: (data) => myDmuCacheSpeech(data, 'p5TrioIdleTower', myDmuP5TrioIdleTowerText(data)),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5TrioIdleTower'),
-    },
-    {
-      id: '绝妖星 P5 魔击计数',
-      type: 'Ability',
-      // C652 is the windup. C654 targetIndex=0 is the actual impact (~0.8s later).
-      netRegex: { id: 'C654', targetIndex: '0', capture: false },
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      durationSeconds: 3,
-      suppressSeconds: 1,
-      infoText: (data) => myDmuCacheSpeech(data, 'p5MagicHit', myDmuP5MagicHitText(data)),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5MagicHit'),
-    },
-    {
-      id: '绝妖星 P5 软狂暴集合',
-      type: 'StartsUsing',
-      netRegex: { id: 'BB35', capture: false },
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      countdownSeconds: 9.7,
-      durationSeconds: 5,
-      alertText: (data) => myDmuCacheSpeech(data, 'p5SoftEnrageStack', '软狂暴集合'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5SoftEnrageStack'),
-    },
-    {
-      id: '绝妖星 P5 软狂暴走',
-      type: 'StartsUsing',
-      netRegex: { id: 'BB38', capture: false },
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      countdownSeconds: 4.7,
-      durationSeconds: 3,
-      alertText: (data) => myDmuCacheSpeech(data, 'p5SoftEnrageMove', '走'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5SoftEnrageMove'),
-    },
-    {
-      id: '绝妖星 P5 软狂暴停',
-      type: 'StartsUsing',
-      netRegex: { id: 'BB38', capture: false },
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      delaySeconds: 4.7,
-      durationSeconds: 3,
-      infoText: (data) => myDmuCacheSpeech(data, 'p5SoftEnrageStop', myDmuP5SoftEnrageStopText(data)),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5SoftEnrageStop'),
-    },
-    {
-      id: '绝妖星 P5 狂暴',
-      type: 'StartsUsing',
-      netRegex: { id: 'BB3A', capture: true },
-      condition: (data) => myDmuP5CalloutEnabled(data),
-      countdownSeconds: (_data, matches) => myDmuNumber(matches.castTime),
-      durationSeconds: (_data, matches) => myDmuNumber(matches.castTime) ?? 5,
-      infoText: (data) => myDmuCacheSpeech(data, 'p5Enrage', '狂暴'),
-      tts: null,
-      soundVolume: 0,
-      run: (data) => myDmuSpeakCached(data, 'p5Enrage'),
-    },
-    {
-      id: '绝妖星 P4 元素标点时机',
-      type: 'GainsEffect',
-      netRegex: { effectId: myDmuP4ElementBuffs, capture: true },
-      run: (data) => myDmuRetryAction(
-        data,
-        'p4-mark-timing',
-        () => myDmuProcessP4MarkTiming(data, 'element-fallback'),
-        12,
-        250,
-      ),
-    },
-    {
-      id: '绝妖星 P4 元素结束清除标点',
-      type: 'LosesEffect',
-      netRegex: { effectId: myDmuP4ElementBuffs, capture: true },
-      condition: (data) => data.myDmuPhase === 'p4',
-      run: (data, matches) => {
-        const round = myDmuP4RoundForTarget(
-          data,
-          matches.targetId,
-          matches.effectId.toUpperCase(),
-          myDmuNumber(matches.duration),
-        ) ?? 'unknown';
-        if (data.myDmuP4.elementMarked[round] && !data.myDmuP4.elementCleared[round])
-          myDmuP4TransitionElementToPetrify(data, round, 'lose-effect');
-      },
-    },
-    {
-      id: '绝妖星 P4 石化标点时机',
-      type: 'GainsEffect',
-      netRegex: { effectId: myDmuP4PetrifyBuff, capture: true },
-      run: (data) => myDmuRetryAction(
-        data,
-        'p4-mark-timing',
-        () => myDmuProcessP4MarkTiming(data, 'petrify-fallback'),
-        12,
-        250,
-      ),
-    },
-    {
-      id: '绝妖星 P4 石化结束清除标点',
-      type: 'LosesEffect',
-      netRegex: { effectId: myDmuP4PetrifyBuff, capture: true },
-      condition: (data) => data.myDmuPhase === 'p4',
-      run: (data, matches) => {
-        const round = myDmuP4RoundForTarget(
-          data,
-          matches.targetId,
-          myDmuP4PetrifyBuff,
-          myDmuNumber(matches.duration),
-        ) ?? 'unknown';
-        const kind = myDmuP4PetrifyKind(round);
-        if (data.myDmuP4.petrifyMarked[round] && !data.myDmuP4.petrifyCleared[round])
-          myDmuP4ScheduleTimer(data, `lose-${kind}`, 800, () =>
-            myDmuP4ClearKind(data, kind, 'lose-effect'));
-      },
-    },
-    {
-      id: '绝妖星 P2 结束清除标点',
-      type: 'StartsUsing',
-      netRegex: { id: 'C3F7', capture: false },
-      delaySeconds: 1,
-      run: (data) => myDmuClearMarks(data),
-    },
+    ...myDmuP1OpeningTriggers,
+    myDmuPhaseTrigger,
+    ...myDmuP1Triggers,
+    ...myDmuP2Triggers,
+    ...myDmuP3Triggers,
+    ...myDmuP4Triggers,
+    ...myDmuP5Triggers,
+    ...myDmuP4MarkTimingTriggers,
+    myDmuP2CleanupTrigger,
   ],
   timelineReplace: [
     {

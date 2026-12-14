@@ -21,7 +21,10 @@
     MyDMU_P3DebuffCallout: true,
     MyDMU_P3ActionCallout: true,
     MyDMU_P4BuffMarkV3: false,
+    MyDMU_P4PotMarkV1: false,
     MyDMU_P4BuffChat: true,
+    MyDMU_P5TrioMarkV1: false,
+    MyDMU_P5TrioMarkSubjectsV1: 'SELF',
     MyDMU_P5MitigationAlert: true,
     MyDMU_P5SymphonySpreadScheme: 'regular',
   });
@@ -100,6 +103,7 @@
   let activeEncounterInstanceId = '';
   const retiredEncounterInstanceIds = new Set();
   let latestEncounterRevision = -1;
+  let latestZoneRequest = 0;
   let encounterState = {
     zoneId: 0,
     zoneName: '',
@@ -119,18 +123,27 @@
     return condition();
   };
 
-  const waitForData = async (data, attrName, timeoutMs = 7000) => {
-    let timer;
-    try {
-      return await Promise.race([
-        waitFor(() => data[attrName]),
-        new Promise((_resolve, reject) => {
-          timer = setTimeout(() => reject(new Error(`String运行库等待 ${attrName} 超时`)), timeoutMs);
-        }),
-      ]);
-    } finally {
-      clearTimeout(timer);
-    }
+  const waitForData = (data, attrName, timeoutMs = 7000) => {
+    let pollTimer;
+    let timeoutTimer;
+    return new Promise((resolve, reject) => {
+      const poll = () => {
+        try {
+          const value = data[attrName];
+          if (value)
+            resolve(value);
+          else
+            pollTimer = setTimeout(poll, 200);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      poll();
+      timeoutTimer = setTimeout(() => reject(new Error(`String运行库等待 ${attrName} 超时`)), timeoutMs);
+    }).finally(() => {
+      clearTimeout(pollTimer);
+      clearTimeout(timeoutTimer);
+    });
   };
 
   const getPartyDetails = (data) => {
@@ -363,13 +376,13 @@
   const normalizeQueue = (queue) => queue.map((item) => {
     const normalized = { ...item };
     if (normalized.c === 'mark') {
-      if (typeof normalized.p === 'string')
-        normalized.p = JSON.parse(normalized.p);
-      normalized.p.ActorID = normalizeActorId(normalized.p.ActorID);
-      if (!Number.isFinite(normalized.p.ActorID))
-        throw new Error(`非法 ActorID: ${normalized.p.ActorID}`);
-      if (!isLegalMarkType(normalized.p.MarkType))
-        throw new Error(`非法标点类型: ${normalized.p.MarkType}`);
+      const payload = typeof item.p === 'string' ? JSON.parse(item.p) : item.p;
+      const actorId = normalizeActorId(payload?.ActorID);
+      if (!Number.isFinite(actorId))
+        throw new Error(`非法 ActorID: ${payload?.ActorID}`);
+      if (!isLegalMarkType(payload.MarkType))
+        throw new Error(`非法标点类型: ${payload.MarkType}`);
+      normalized.p = { ...payload, ActorID: actorId };
     }
     if (typeof normalized.p === 'object')
       normalized.p = JSON.stringify(normalized.p);
@@ -510,8 +523,11 @@
   };
 
   const requestEncounterState = async () => {
+    const zoneRequest = latestZoneRequest;
     try {
-      await callStringConfig('get');
+      const response = await callStringConfig('get', {}, { applyState: false });
+      if (zoneRequest === latestZoneRequest)
+        syncEncounterState(response.state);
     } catch (error) {
       console.warn('String 本次设置不可用，继续使用安全默认值', error);
     }
@@ -522,24 +538,28 @@
     const zoneId = Number(detail.zoneID ?? detail.zoneId ?? 0);
     if (!Number.isInteger(zoneId) || zoneId < 0)
       return;
+    const zoneName = detail.zoneName ?? '';
+    const zoneRequest = ++latestZoneRequest;
+    const before = encounterState;
     try {
-      await callStringConfig('enterZone', {
-        zoneId,
-        zoneName: detail.zoneName ?? '',
-      });
+      const response = await callStringConfig('enterZone', { zoneId, zoneName }, { applyState: false });
+      if (zoneRequest === latestZoneRequest)
+        syncEncounterState(response.state);
     } catch (error) {
+      if (zoneRequest !== latestZoneRequest || (encounterState !== before && encounterState.zoneId === zoneId))
+        return;
       console.warn('String 本次设置进本重置失败，继续使用安全默认值', error);
-      if (zoneId === dancingMadUltimateZoneId) {
-        syncEncounterState({
-          zoneId,
-          inEncounter: true,
-          inCombat: false,
-          confirmed: false,
-          locked: false,
-          revision: encounterState.revision + 1,
-          config: safeEncounterConfig,
-        });
-      }
+      // 本地降级沿用桥接版本号，恢复后仍可接受桥接返回的配置。
+      encounterState = {
+        ...encounterState,
+        zoneId,
+        zoneName,
+        inEncounter: zoneId === dancingMadUltimateZoneId,
+        inCombat: false,
+        confirmed: false,
+        locked: false,
+        config: { ...safeEncounterConfig },
+      };
     }
   };
 
